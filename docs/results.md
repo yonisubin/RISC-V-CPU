@@ -163,3 +163,22 @@ reached where the checks look at them (`make formal-cover`). Not covered:
 
 The M3 gate, depth 20 in every check, is met. The checks ran in several
 batches, not in one `make formal`. The slowest were `bus_dmem` (1,891 s) and `reg` (2,388 s).
+
+## M8: chip layout
+
+In progress; this section so far has the gate-level simulation only.
+
+### Post-route sign-off simulation
+
+The final routed netlist of the full chip, with the PDK's models of the cells, pads
+and SRAMs. It is zero-delay: it checks logic, not timing.
+
+| Check | Result |
+| --- | --- |
+| Netlist | SHA-256 `ba37ad105f5dfac55bf963d78a84495c18ca8aa914d489807d4fb5e6a12be952` |
+| Reset | Clears 12 of 12 random power-up states |
+| Verilator, random power-up state | 73 of 73 runs pass: the chip boots from ROM, loads "hello" programs over UART and runs them, and the ISA tests pass |
+| Icarus, every flip-flop unknown at power-up | 3 of 3 pass: `rv32ui-add`, `rv32um-mul`, `rv32ui-fence_i` |
+
+Command: `tests/gate/run.py --signoff --netlist FILE --sha256 SUM`; `rv32ui-fence_i` was
+a separate run in Icarus.
