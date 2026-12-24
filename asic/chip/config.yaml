@@ -42,6 +42,10 @@ CLOCK_PERIOD: 20
 PNR_SDC_FILE: dir::chip.sdc
 SIGNOFF_SDC_FILE: dir::chip.sdc
 
+# The UART transmit pad's input side is open on purpose. The flow may go on, but
+# check_signoff.py accepts exactly that one pin.
+ERROR_ON_DISCONNECTED_PINS: false
+
 # Two rows of eight SRAMs with their pins facing a 400 um channel that holds
 # all standard cells. Instruction RAM on the left, data RAM on the right.
 FP_SIZING: absolute
