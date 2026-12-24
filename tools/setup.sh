@@ -94,6 +94,9 @@ asic() {
   git -C "$pdk" sparse-checkout set ihp-sg13g2/libs.ref \
     ihp-sg13g2/libs.tech/{librelane,klayout,magic,netgen,openroad,parasitics}
   fetch https://github.com/IHP-GmbH/IHP-Open-PDK "$PDK_REV" "$pdk"
+  # KLayout needs these two to draw IHP's cells, such as the seal ring.
+  git -C "$pdk" submodule update -q --init --depth 1 \
+    ihp-sg13g2/libs.tech/klayout/python/{pycell4klayout-api,pypreprocessor}
   "$VENV/bin/librelane" --version | head -1
 }
 
