@@ -10,6 +10,12 @@ import math
 import sys
 from pathlib import Path
 
+# Only the chip flow adds metal fill, so only there do these mean anything.
+CHIP_MUST_BE_ZERO = {
+    "Density": "klayout__density_error__count",
+    "KLayout antenna": "klayout__antenna_error__count",
+}
+
 CORNERS = ["nom_fast_1p32V_m40C", "nom_typ_1p20V_25C", "nom_slow_1p08V_125C"]
 
 MUST_BE_ZERO = {
@@ -31,6 +37,15 @@ MUST_BE_ZERO = {
 }
 
 
+def is_chip(run_dir: Path) -> bool:
+    """A run is held to the chip's checks unless it is known to be a block."""
+    try:
+        config = json.loads((run_dir / "resolved.json").read_text())
+        return config["meta"]["flow"] != "Classic"
+    except (OSError, ValueError, KeyError, TypeError):
+        return True
+
+
 def main(run_dir: str) -> int:
     path = Path(run_dir) / "final" / "metrics.json"
     if not path.is_file():
@@ -45,7 +60,12 @@ def main(run_dir: str) -> int:
         shown = "not run" if value is None else value
         print(f"{'ok  ' if ok else 'FAIL'}  {name:<32} {shown}")
 
-    for name, key in MUST_BE_ZERO.items():
+    checks = dict(MUST_BE_ZERO)
+    if is_chip(Path(run_dir)):
+        checks |= CHIP_MUST_BE_ZERO
+    else:
+        print("n/a   Density, KLayout antenna: checked on the whole chip, not on a block")
+    for name, key in checks.items():
         value = metrics.get(key)
         report(name, value, value == 0)
 

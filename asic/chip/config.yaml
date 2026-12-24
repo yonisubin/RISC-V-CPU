@@ -1,0 +1,190 @@
+# Full chip: SoC, 16 SRAM macros and pad ring at 50 MHz.
+#   librelane --manual-pdk --pdk-root $RV_TOOLS/pdk --pdk ihp-sg13g2 asic/chip/config.yaml
+meta:
+  version: 3
+  flow: Chip
+DESIGN_NAME: chip
+# rtl/tech/sram_wrap.sv replaces the behavioural rtl/soc/sram_wrap.sv.
+VERILOG_FILES:
+  - dir::../../rtl/core/rv_pkg.sv
+  - dir::../../rtl/core/alu.sv
+  - dir::../../rtl/core/branch.sv
+  - dir::../../rtl/core/core.sv
+  - dir::../../rtl/core/csr.sv
+  - dir::../../rtl/core/decoder.sv
+  - dir::../../rtl/core/div.sv
+  - dir::../../rtl/core/fetch.sv
+  - dir::../../rtl/core/immgen.sv
+  - dir::../../rtl/core/load_align.sv
+  - dir::../../rtl/core/mul.sv
+  - dir::../../rtl/core/regfile.sv
+  - dir::../../rtl/core/store_align.sv
+  - dir::../../rtl/soc/boot_rom.sv
+  - dir::../../rtl/soc/clint.sv
+  - dir::../../rtl/soc/gpio.sv
+  - dir::../../rtl/soc/memory.sv
+  - dir::../../rtl/soc/periph.sv
+  - dir::../../rtl/soc/rst_sync.sv
+  - dir::../../rtl/soc/soc.sv
+  - dir::../../rtl/soc/uart.sv
+  - dir::../../rtl/tech/sram_wrap.sv
+  - dir::../../rtl/tech/chip.sv
+VERILOG_DEFINES: [FUNCTIONAL]
+USE_SLANG: true
+CLOCK_PORT: clk_pad
+CLOCK_NET: u_pad_clk/p2c
+CLOCK_PERIOD: 20
+PNR_SDC_FILE: dir::chip.sdc
+SIGNOFF_SDC_FILE: dir::chip.sdc
+
+# Two rows of eight SRAMs with their pins facing a 400 um channel that holds
+# all standard cells. Instruction RAM on the left, data RAM on the right.
+FP_SIZING: absolute
+DIE_AREA: [0, 0, 4324, 2434]
+CORE_AREA: [365, 365, 3959, 2069]
+# No rows in the narrow gaps beside the SRAMs: their rails would miss the straps.
+FP_MACRO_HORIZONTAL_HALO: 30
+# Cells fill about a quarter of the channel. Spreading them costs no area and
+# leaves the router more room.
+PL_TARGET_DENSITY_PCT: 35
+
+# Pads, nine per side: five signals and one pair each of core and IO supply.
+# South and north run left to right, east and west bottom to top.
+PAD_SOUTH:
+  - "u_pad_clk"
+  - "u_pad_rst_n"
+  - "gen_supply\\[0\\].u_vdd"
+  - "gen_supply\\[0\\].u_vss"
+  - "u_pad_uart_rx"
+  - "gen_supply\\[0\\].u_iovdd"
+  - "gen_supply\\[0\\].u_iovss"
+  - "u_pad_uart_tx"
+  - "gen_gpio\\[0\\].u_pad"
+PAD_EAST:
+  - "gen_gpio\\[1\\].u_pad"
+  - "gen_gpio\\[2\\].u_pad"
+  - "gen_supply\\[1\\].u_vdd"
+  - "gen_supply\\[1\\].u_vss"
+  - "gen_gpio\\[3\\].u_pad"
+  - "gen_supply\\[1\\].u_iovdd"
+  - "gen_supply\\[1\\].u_iovss"
+  - "gen_gpio\\[4\\].u_pad"
+  - "gen_gpio\\[5\\].u_pad"
+PAD_NORTH:
+  - "gen_gpio\\[10\\].u_pad"
+  - "gen_gpio\\[9\\].u_pad"
+  - "gen_supply\\[2\\].u_vdd"
+  - "gen_supply\\[2\\].u_vss"
+  - "gen_gpio\\[8\\].u_pad"
+  - "gen_supply\\[2\\].u_iovdd"
+  - "gen_supply\\[2\\].u_iovss"
+  - "gen_gpio\\[7\\].u_pad"
+  - "gen_gpio\\[6\\].u_pad"
+PAD_WEST:
+  - "gen_gpio\\[15\\].u_pad"
+  - "gen_gpio\\[14\\].u_pad"
+  - "gen_supply\\[3\\].u_vdd"
+  - "gen_supply\\[3\\].u_vss"
+  - "gen_gpio\\[13\\].u_pad"
+  - "gen_supply\\[3\\].u_iovdd"
+  - "gen_supply\\[3\\].u_iovss"
+  - "gen_gpio\\[12\\].u_pad"
+  - "gen_gpio\\[11\\].u_pad"
+PAD_BONDPAD_NAME: bondpad_70x70_novias
+EXTRA_GDS: ["dir::bondpad/bondpad_70x70_novias.gds"]
+EXTRA_LEFS: ["dir::bondpad/bondpad_70x70_novias.lef"]
+IGNORE_DISCONNECTED_MODULES: [bondpad_70x70_novias]
+
+# Power: a ring around the core fed by the supply pads, straps on the two top
+# metals, and Metal5 straps over each SRAM (pdn.tcl).
+VDD_NETS: [VDD]
+GND_NETS: [VSS]
+PDN_CFG: dir::pdn.tcl
+PDN_CORE_RING: true
+PDN_CORE_RING_CONNECT_TO_PADS: true
+PDN_ENABLE_PINS: false
+PDN_CORE_RING_VWIDTH: 15
+PDN_CORE_RING_HWIDTH: 15
+PDN_CORE_RING_VSPACING: 5
+PDN_CORE_RING_HSPACING: 5
+PDN_HWIDTH: 6
+PDN_HSPACING: 2
+PDN_VWIDTH: 6
+PDN_VSPACING: 2
+PDN_MACRO_CONNECTIONS:
+  - "u_soc.*u_ram VDD VSS VDD! VSS!"
+  - "u_soc.*u_ram VDD VSS VDDARRAY! VSS!"
+
+# Several pads and pins carry the same supply net.
+MAGIC_EXT_UNIQUE: notopports
+MAGIC_GDS_FLATGLOB:
+  - "lvsres_*"
+  - "VIA_M1_*"
+  - "VIA_M2_*"
+  - "*_CELL_CORNER"
+  - "RSC_*"
+  - "*_CELL_SUB"
+
+# The PDK characterises the SRAM's fast corner at -55 C and the standard cells'
+# at -40 C. See README.md.
+MACROS:
+  RM_IHPSG13_1P_2048x32_c2_bm_bist:
+    gds: ["pdk_dir::libs.ref/sg13g2_sram/gds/RM_IHPSG13_1P_2048x32_c2_bm_bist.gds"]
+    lef: ["pdk_dir::libs.ref/sg13g2_sram/lef/RM_IHPSG13_1P_2048x32_c2_bm_bist.lef"]
+    spice: ["pdk_dir::libs.ref/sg13g2_sram/cdl/RM_IHPSG13_1P_2048x32_c2_bm_bist.cdl"]
+    vh:
+      - pdk_dir::libs.ref/sg13g2_sram/verilog/RM_IHPSG13_1P_2048x32_c2_bm_bist.v
+      - pdk_dir::libs.ref/sg13g2_sram/verilog/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+    lib:
+      "*_typ_1p20V_25C": ["pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_2048x32_c2_bm_bist_typ_1p20V_25C.lib"]
+      "*_fast_1p32V_m40C": ["pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_2048x32_c2_bm_bist_fast_1p32V_m55C.lib"]
+      "*_slow_1p08V_125C": ["pdk_dir::libs.ref/sg13g2_sram/lib/RM_IHPSG13_1P_2048x32_c2_bm_bist_slow_1p08V_125C.lib"]
+    instances:
+      "u_soc.u_mem.u_imem.gen_bank[0].u_ram":
+        location: [389.76, 390.18]
+        orientation: FS
+      "u_soc.u_mem.u_imem.gen_bank[1].u_ram":
+        location: [836.64, 390.18]
+        orientation: FS
+      "u_soc.u_mem.u_imem.gen_bank[2].u_ram":
+        location: [1283.52, 390.18]
+        orientation: FS
+      "u_soc.u_mem.u_imem.gen_bank[3].u_ram":
+        location: [1729.92, 390.18]
+        orientation: FS
+      "u_soc.u_mem.u_imem.gen_bank[4].u_ram":
+        location: [389.76, 1417.5]
+        orientation: N
+      "u_soc.u_mem.u_imem.gen_bank[5].u_ram":
+        location: [836.64, 1417.5]
+        orientation: N
+      "u_soc.u_mem.u_imem.gen_bank[6].u_ram":
+        location: [1283.52, 1417.5]
+        orientation: N
+      "u_soc.u_mem.u_imem.gen_bank[7].u_ram":
+        location: [1729.92, 1417.5]
+        orientation: N
+      "u_soc.u_mem.u_dmem.gen_bank[0].u_ram":
+        location: [2176.32, 390.18]
+        orientation: FS
+      "u_soc.u_mem.u_dmem.gen_bank[1].u_ram":
+        location: [2623.2, 390.18]
+        orientation: FS
+      "u_soc.u_mem.u_dmem.gen_bank[2].u_ram":
+        location: [3070.08, 390.18]
+        orientation: FS
+      "u_soc.u_mem.u_dmem.gen_bank[3].u_ram":
+        location: [3516.48, 390.18]
+        orientation: FS
+      "u_soc.u_mem.u_dmem.gen_bank[4].u_ram":
+        location: [2176.32, 1417.5]
+        orientation: N
+      "u_soc.u_mem.u_dmem.gen_bank[5].u_ram":
+        location: [2623.2, 1417.5]
+        orientation: N
+      "u_soc.u_mem.u_dmem.gen_bank[6].u_ram":
+        location: [3070.08, 1417.5]
+        orientation: N
+      "u_soc.u_mem.u_dmem.gen_bank[7].u_ram":
+        location: [3516.48, 1417.5]
+        orientation: N

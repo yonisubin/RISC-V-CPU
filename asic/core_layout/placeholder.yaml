@@ -1,0 +1,23 @@
+# TRIAL: the core flow with placeholder logic. Not a sign-off run.
+meta:
+  version: 3
+  flow: Classic
+DESIGN_NAME: core
+VERILOG_FILES:
+  - dir::../../rtl/core/rv_pkg.sv
+  - dir::../../rtl/core/alu.sv
+  - dir::../../rtl/core/branch.sv
+  - dir::../../rtl/core/decoder.sv
+  - dir::../../rtl/core/immgen.sv
+  - dir::../../rtl/core/load_align.sv
+  - dir::../../rtl/core/regfile.sv
+  - dir::../../rtl/core/store_align.sv
+  - dir::../placeholder/core.sv
+USE_SLANG: true
+CLOCK_PORT: clk_i
+CLOCK_PERIOD: 20
+PNR_SDC_FILE: dir::core.sdc
+SIGNOFF_SDC_FILE: dir::core.sdc
+FP_CORE_UTIL: 50
+PL_TARGET_DENSITY_PCT: 60
+IO_PIN_MIN_DISTANCE: 4
