@@ -12,6 +12,13 @@
 #include "Vtb_top___024root.h"
 #include "elf_loader.h"
 #include "verilated.h"
+
+// Path to the RAM arrays, which differs between the two tb_top versions.
+#ifdef REFERENCE_CORE
+#define RAM(name) rootp->tb_top__DOT__##name##__DOT__mem
+#else
+#define RAM(name) rootp->tb_top__DOT__u_mem__DOT__##name##__DOT__mem
+#endif
 #if VM_TRACE
 #include "verilated_vcd_c.h"
 #endif
@@ -43,6 +50,33 @@ class Sim {
     tick();
     top_->rst_ni = 1;
     settle();
+  }
+
+  // The shadow memory is changed only by retired stores. Comparing it with the
+  // real RAMs exposes a store that should not have happened, or went missing.
+  void start_shadow() {
+    shadow_.assign(imem(), imem() + kMemBytes / 4);
+    shadow_.insert(shadow_.end(), dmem(), dmem() + kMemBytes / 4);
+  }
+
+  void shadow_store(uint32_t addr, uint32_t be, uint32_t data) {
+    uint32_t mask = 0;
+    for (int i = 0; i < 4; i++)
+      if (be >> i & 1) mask |= 0xffu << (8 * i);
+    uint32_t& w = shadow_[(addr >= kDmemBase ? kMemBytes / 4 : 0) + ((addr & (kMemBytes - 1)) >> 2)];
+    w = (w & ~mask) | (data & mask);
+  }
+
+  bool memory_matches_shadow(const char* elf) {
+    for (uint32_t i = 0; i < 2 * kMemBytes / 4; i++) {
+      const bool d = i >= kMemBytes / 4;
+      const uint32_t idx = d ? i - kMemBytes / 4 : i, got = (d ? dmem() : imem())[idx];
+      if (got == shadow_[i]) continue;
+      printf("FAIL    %s: memory at 0x%08x is 0x%08x, retired stores give 0x%08x\n", elf,
+             (d ? kDmemBase : kImemBase) + 4 * idx, got, shadow_[i]);
+      return false;
+    }
+    return true;
   }
 
   // Outputs for the current cycle, sampled before the next rising edge.
@@ -82,8 +116,8 @@ class Sim {
     snprintf(b, sizeof b, "0x%08x", v);
     return b;
   }
-  IData* imem() { return &top_->rootp->tb_top__DOT__u_imem__DOT__mem[0]; }
-  IData* dmem() { return &top_->rootp->tb_top__DOT__u_dmem__DOT__mem[0]; }
+  IData* imem() { return &top_->RAM(u_imem)[0]; }
+  IData* dmem() { return &top_->RAM(u_dmem)[0]; }
 
   void step() {
     top_->eval();
@@ -93,6 +127,7 @@ class Sim {
     ctx_.timeInc(10);
   }
 
+  std::vector<uint32_t> shadow_;
   VerilatedContext ctx_;
   std::unique_ptr<Vtb_top> top_;
 #if VM_TRACE
@@ -151,6 +186,7 @@ int main(int argc, char** argv) {
     Sim sim(seed, vcd);
     for (auto [addr, v] : img.bytes) sim.poke(addr, v);
     sim.settle();
+    sim.start_shadow();
 
     std::unique_ptr<FILE, int (*)(FILE*)> logf(log ? fopen(log, "w") : nullptr, fclose);
     if (log && !logf) throw std::runtime_error(std::string("cannot write ") + log);
@@ -164,20 +200,26 @@ int main(int argc, char** argv) {
                  o.retire_pc_o);
           return 1;
         }
-        printf("TRAP    %s: cause %u at pc 0x%08x, instruction 0x%08x\n", elf, o.trap_cause_o,
-               o.retire_pc_o, o.retire_instr_o);
+        const uint32_t cause = o.trap_cause_o, pc = o.retire_pc_o, instr = o.retire_instr_o;
+        for (int i = 0; i < 5; i++) sim.tick();  // let any stray store land
+        if (!sim.memory_matches_shadow(elf)) return 1;
+        printf("TRAP    %s: cause %u at pc 0x%08x, instruction 0x%08x\n", elf, cause, pc, instr);
         return 3;
       }
       if (!o.retire_o) continue;
       retired++;
       if (logf) log_retire(logf.get(), o);
+      if (o.retire_mem_we_o)
+        sim.shadow_store(o.retire_mem_addr_o, o.retire_mem_be_o, o.retire_mem_wdata_o);
       if (o.retire_mem_we_o && o.retire_mem_addr_o == tohost && o.retire_mem_wdata_o) {
         // riscv-tests convention: 1 is a pass, otherwise (test number << 1) | 1
         const uint32_t v = o.retire_mem_wdata_o;
+        sim.tick();  // the single-cycle core writes at the coming edge
+        if (!sim.memory_matches_shadow(elf)) return 1;
         if (v == 1) printf("PASS    %s", elf);
         else printf("FAIL    %s: test %u", elf, v >> 1);
-        printf(" (%llu instructions, %llu cycles)\n", (unsigned long long)retired,
-               (unsigned long long)cycle);
+        printf(" (%llu instructions, %llu cycles, CPI %.3f)\n", (unsigned long long)retired,
+               (unsigned long long)cycle, double(cycle) / double(retired));
         return v == 1 ? 0 : 1;
       }
     }
