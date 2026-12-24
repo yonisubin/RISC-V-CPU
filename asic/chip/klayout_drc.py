@@ -16,6 +16,7 @@ missing, did not finish, or used another GDS, rule set or KLayout version.
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -89,17 +90,28 @@ def run_table(table: str, args, source: dict) -> bool:
         command += ["-rd", f"{key}={value}"]
     start = time.monotonic()
     with log.open("w") as out:
-        code = subprocess.run(
+        process = subprocess.Popen(
             command, stdout=out, stderr=out, stdin=subprocess.DEVNULL
-        ).returncode
+        )
+        _, status, usage = os.wait4(process.pid, 0)
+        code = process.returncode = os.waitstatus_to_exitcode(status)
     seconds = round(time.monotonic() - start)
     finished = DONE.format(table) in log.read_text(errors="replace")
     ok = code == 0 and finished and report.is_file()
-    record.write_text(
-        json.dumps({**source, "table": table, "exit": code, "ok": ok, "seconds": seconds})
-        + "\n"
+    result = {
+        "table": table,
+        "exit": code,
+        "ok": ok,
+        "seconds": seconds,
+        "peak_mb": usage.ru_maxrss // 1024,
+        "threads": args.threads,
+    }
+    record.write_text(json.dumps({**source, **result}) + "\n")
+    print(
+        f"{'ok  ' if ok else 'FAIL'}  {table:<18} {seconds:6} s"
+        f"  {result['peak_mb']:6} MB  exit {code}",
+        flush=True,
     )
-    print(f"{'ok  ' if ok else 'FAIL'}  {table:<18} {seconds:6} s  exit {code}", flush=True)
     return ok
 
 
