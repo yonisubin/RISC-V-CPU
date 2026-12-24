@@ -62,7 +62,9 @@ traps: $(SIM) $(SIM_REF)
 # Directed programs, run with and without wait states: interrupts from the CLINT,
 # WFI and vectoring; memory boundaries, forwarded addresses and multiplies in a row
 $(BUILD)/interrupts.elf: tests/interrupts/interrupts.S tests/riscv-tests/link.ld
-$(BUILD)/memory.elf: tests/memory/memory.S tests/riscv-tests/link.ld
+$(BUILD)/memory.elf: tests/memory/memory.S tests/riscv-tests/link.ld rtl/soc/boot_rom.sv
+rom_word = 0x$(shell sed -n "s/.*10'h00$1: rdata_o = 32'h\([0-9a-f]*\);/\1/p" rtl/soc/boot_rom.sv)
+$(BUILD)/memory.elf: CFLAGS += -DROM_WORD0=$(call rom_word,0) -DROM_WORD1=$(call rom_word,1)
 $(BUILD)/interrupts.elf $(BUILD)/memory.elf:
 	@mkdir -p $(@D)
 	$(CROSS)gcc $(CFLAGS) -T tests/riscv-tests/link.ld -Wl,--defsym=DATA_BASE=0x10000000 -o $@ $<

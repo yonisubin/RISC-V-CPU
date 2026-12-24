@@ -58,6 +58,7 @@ BUGS = [
     ("fetch ignores lost grant", FETCH, "valid_o <= imem_gnt_i;", "valid_o <= imem_gnt_i || 1'b1;"),
     ("fetch wins over data", MEMORY, "assign imem_gnt_o = !d_use_imem;", "assign imem_gnt_o = 1'b1;"),
     ("load data from the wrong RAM", MEMORY, "dsel_iram_q <= dmem_req_i && d_sel_imem", "dsel_iram_q <= dmem_req_i && d_sel_dmem"),
+    ("boot ROM data not selected", MEMORY, "dsel_rom_q  <= dmem_req_i && d_sel_rom;", "dsel_rom_q  <= 1'b0;"),
     ("address from a stale base register", CORE, "addr_ex = rs1_ex +", "addr_ex = id_ex_q.rs1 +"),
     ("fetch fault not reported", MEMORY, "fetch_err_q <= !fetch_ok;", "fetch_err_q <= 1'b0 && fetch_ok;"),
     # Traps

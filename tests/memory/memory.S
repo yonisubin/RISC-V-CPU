@@ -1,6 +1,8 @@
 # Directed tests of address calculation, memory boundaries and back-to-back
 # multiplies. A failing check reports its number through tohost.
 #
+# ROM_WORD0 and ROM_WORD1 come from boot_rom.sv, see the Makefile.
+#
 # The handler sets s0 to mcause and s1 to mtval, then skips the instruction.
         .option norelax
         .globl _start, tohost
@@ -61,7 +63,8 @@ _start: la t0, handler
         lw t2, 0(t0)
         lw t3, 4(t0)
         check 15, t2, 0x9abcdef0
-        bne t1, t3, fail
+        check 15, t1, ROM_WORD0
+        check 15, t3, ROM_WORD0
 
 # 16-19: the base register comes from the instruction one or two ahead, and rs2
 # must not disturb the address.
@@ -116,6 +119,23 @@ over\@: la t1, back\@
         .endm
         multiplies 20, "nop"
         multiplies 21, "sw s2, 0(a0)"
+
+# 22-24: loads from the ROM and both RAMs in a row, and parts of a ROM word.
+        li a0, ROM
+        li a1, IRAM_LAST
+        li a2, DRAM
+        lw t0, 0(a0)
+        lw t1, 0(a1)
+        lw t2, 0(a2)
+        lw t3, 4(a0)
+        check 22, t0, ROM_WORD0
+        check 22, t1, 0x9abcdef0
+        check 22, t2, 0x12345678
+        check 22, t3, ROM_WORD1
+        lbu t0, 3(a0)
+        lh t1, 6(a0)
+        check 23, t0, ROM_WORD0 >> 24
+        check 24, t1, ((ROM_WORD1 >> 16) ^ 0x8000) - 0x8000
 
         li gp, 1
         j done
