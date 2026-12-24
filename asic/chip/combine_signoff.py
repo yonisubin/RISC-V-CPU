@@ -9,12 +9,14 @@ insertion. DRC_JSON is the merged.json of klayout_drc.py, FILL_JSON and
 SUPPLY_JSON are the records of check_fill.py and check_supplies.py. OVERLAP is
 the folder of Magic.SpiceExtraction with MAGIC_EXT_USE_GDS, on the layout with or
 without fill, or the record of pad_ring.py, or both with a comma between them:
-then the extraction of the whole chip decides. OUT can then be given to pad_slew.tcl and check_signoff.py.
+then the extraction of the whole chip decides. OUT can then be given to
+pad_slew.tcl and check_signoff.py.
 
 A Magic.DRC step that ran with magic_drc_reduced.yaml is kept apart from the full
 one, which check_signoff.py asks for by default. Both may be given.
 
-It fails if a step started from another layout, or if two steps disagree.
+It fails if a step started from another layout, if two steps disagree, or if
+Magic did not run to its end.
 """
 
 import hashlib
@@ -22,6 +24,9 @@ import json
 import shutil
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from magic_done import EVIDENCE, unfinished  # noqa: E402
 
 # Steps that must have seen the finished layout, with seal ring and metal fill.
 ON_FILLED = ("klayout-density", "klayout-antenna", "magic-drc")
@@ -63,6 +68,7 @@ def main(
 
     pins = last(run, "odb-reportdisconnectedpins")
 
+    magic = {}  # folder in OUT: the step
     changes = {}
     final_gds = None
     seen = set()
@@ -79,6 +85,10 @@ def main(
     add("timing", timing["metrics"])
     for step in map(Path, steps):
         name = step_name(step)
+        if name.startswith("magic-"):
+            if why := unfinished(step):
+                problems += why
+                continue
         before, after = load(step / "state_in.json"), load(step / "state_out.json")
         for view, value in layout.items():
             if sha256(before[view]) != value:
@@ -92,7 +102,10 @@ def main(
             if load(step / "config.json").get("MAGIC_DRC_MAGLEFS"):
                 errors = after["metrics"]["magic__drc_error__count"]
                 reduced = {"gds": sha256(before["gds"]), "errors": errors}
+                magic["magic-drc-reduced"] = step
                 continue
+        if name in ("magic-drc", "magic-spiceextraction"):
+            magic[step.name] = step
         seen.add(name)
         # Only what this step measured, not what it was handed.
         own = {
@@ -118,6 +131,7 @@ def main(
     for given in map(Path, sorted(overlaps.split(","), key=lambda p: Path(p).is_dir())):
         overlap = given  # a folder, so the whole chip, comes last
     if overlap.is_dir():
+        problems += unfinished(overlap)
         if load(overlap / "config.json").get("MAGIC_EXT_USE_GDS") is not True:
             problems.append(f"{overlap} did not read the GDS")
         overlap = {
@@ -145,6 +159,12 @@ def main(
     shutil.copytree(
         last(run, "openroad-stapostpnr"), out / last(run, "openroad-stapostpnr").name
     )
+    for name, step in magic.items():
+        for pattern in EVIDENCE:
+            for file in step.glob(pattern):
+                target = out / name / file.relative_to(step)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(file, target)
     (out / pins.name).mkdir()
     shutil.copy(pins / "full_disconnected_pins_table.txt", out / pins.name)
     views = {**timing, "gds": final_gds[1]}

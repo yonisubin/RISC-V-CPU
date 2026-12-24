@@ -118,6 +118,11 @@ not finished, and says so in its result. The reduced run does not check:
 KLayout's DRC checks both, with IHP's full rule deck. The full Magic run should
 finish, without violations, before a tape-out.
 
+LibreLane exits with 0 and may count 0 violations even when Magic is killed
+halfway. `magic_done.py` therefore accepts a Magic DRC or extraction only if Magic
+wrote its last message, and if its log, its report and the metric give the same
+number. All scripts here that use such a result apply it.
+
 ## Checks on the pads' real layout
 
 LVS sees the pads only as outlines from their LEF files. This has two effects.
