@@ -33,15 +33,23 @@ module core_single
 
   logic [31:0] pc, pc4, instr, imm, rs1, rs2, op_a, op_b, alu_result, load_data, target;
   logic taken, redirect, misaligned, access;
-  ctrl_t ctrl;
+  ctrl_t decoded, ctrl;
 
   assign instr = imem_rdata_i;
   assign pc4   = pc + 32'd4;
 
   decoder u_decoder (
       .instr_i(instr),
-      .ctrl_o (ctrl)
+      .ctrl_o (decoded)
   );
+  // RV32I only: anything newer is an illegal instruction here.
+  always_comb begin
+    ctrl = decoded;
+    if (decoded.csr || decoded.mul || decoded.div || decoded.mret || decoded.wfi) begin
+      ctrl         = '0;
+      ctrl.illegal = 1'b1;
+    end
+  end
   immgen u_immgen (
       .instr_i(instr[31:7]),
       .sel_i  (ctrl.imm),
@@ -143,6 +151,7 @@ module core_single
   // FENCE.I needs no action without a pipeline; the uses_* flags are for the
   // pipeline's hazard logic.
   logic unused;
-  assign unused = &{ctrl.fence_i, ctrl.uses_rs1, ctrl.uses_rs2};
+  assign unused = &{ctrl.fence_i, ctrl.uses_rs1, ctrl.uses_rs2, ctrl.csr, ctrl.mul, ctrl.div, ctrl.mret,
+                    ctrl.wfi};
 
 endmodule

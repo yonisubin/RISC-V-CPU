@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds and runs a riscv-tests suite on the simulator.
+"""Builds and runs a riscv-tests suite on one or more simulators.
 
 Each test runs twice: with its data in data RAM, and with everything in
 instruction RAM. The test list comes from the suite's own Makefrag, so a test
@@ -19,6 +19,8 @@ LAYOUTS = {"dmem": ["-Wl,--defsym=DATA_BASE=0x10000000"], "imem": []}
 
 # (suite, test, layout): reason. A layout of None excludes both.
 EXCLUDED = {
+    ("rv32mi", "breakpoint", None): "needs the optional debug trigger registers, which are left out",
+    ("rv32mi", "pmpaddr", None): "needs physical memory protection, which is left out",
     ("rv32ui", "ma_data", None): "needs misaligned accesses to work; the spec makes them trap",
     ("rv32ui", "fence_i", "dmem"): "runs code from its data section; data RAM is not executable",
 }
@@ -33,33 +35,42 @@ def suite_tests(src: Path, suite: str) -> list[str]:
 
 
 def run_one(args, suite, test, layout):
-    out = ROOT / "build" / "isa" / f"{suite}-{test}-{layout}"
+    # The reduced environment needs no CSRs or traps, so the RV32I reference can run it.
+    env, march = (args.src / "env" / "p", "rv32im_zicsr_zifencei")
+    if args.reduced:
+        env, march = (HERE / "env", "rv32i_zifencei")
+    out = ROOT / "build" / f"isa{'-reduced' * args.reduced}" / f"{suite}-{test}-{layout}"
     out.parent.mkdir(parents=True, exist_ok=True)
     elf = out.with_suffix(".elf")
     cmd = [
-        args.cc, "-march=rv32i_zifencei", "-mabi=ilp32", "-nostdlib", "-nostartfiles",
+        args.cc, f"-march={march}", "-mabi=ilp32", "-nostdlib", "-nostartfiles",
         "-static", "-Wl,--no-warn-rwx-segments", "-T", HERE / "link.ld", *LAYOUTS[layout],
-        "-I", HERE / "env", "-I", args.src / "isa" / "macros" / "scalar",
+        "-I", env, "-I", args.src / "isa" / "macros" / "scalar",
         args.src / "isa" / suite / f"{test}.S", "-o", elf,
     ]  # fmt: skip
     built = subprocess.run(cmd, capture_output=True, text=True)
     if built.returncode:
         return False, f"BUILD   {elf.name}\n{built.stderr}"
-    ran = subprocess.run([args.sim, elf], capture_output=True, text=True)
-    return ran.returncode == 0, (ran.stdout + ran.stderr).strip().replace(f"{elf}", elf.name)
+    ok, text = True, []
+    for sim in args.sim:
+        ran = subprocess.run([sim, elf], capture_output=True, text=True)
+        ok &= ran.returncode == 0
+        text.append(f"{sim.parent.name:<8}" + (ran.stdout + ran.stderr).strip())
+    return ok, "\n".join(text).replace(f"{elf}", elf.name)
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--sim", type=Path, required=True)
+    p.add_argument("--sim", type=Path, nargs="+", required=True)
     p.add_argument("--src", type=Path, required=True, help="riscv-tests checkout")
     p.add_argument("--cc", default="riscv64-unknown-elf-gcc")
+    p.add_argument("--reduced", action="store_true", help="use tests/riscv-tests/env")
     p.add_argument("-v", "--verbose", action="store_true")
-    p.add_argument("suites", nargs="+")
+    p.add_argument("--suite", nargs="+", required=True)
     args = p.parse_args()
 
     jobs, excluded = [], []
-    for suite in args.suites:
+    for suite in args.suite:
         for test in suite_tests(args.src, suite):
             for layout in LAYOUTS:
                 reason = EXCLUDED.get((suite, test, None)) or EXCLUDED.get((suite, test, layout))
@@ -76,7 +87,7 @@ def main() -> int:
         print(text)
     for line in excluded:
         print("excluded", line)
-    print(f"{len(jobs) - len(failed)} of {len(jobs)} runs passed")
+    print(f"{len(jobs) - len(failed)} of {len(jobs)} runs passed on each of {len(args.sim)} core(s)")
     return 1 if failed or not jobs else 0
 
 

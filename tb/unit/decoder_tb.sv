@@ -20,6 +20,11 @@ module decoder_tb
     output logic        fence_i_o,
     output logic        ecall_o,
     output logic        ebreak_o,
+    output logic        mret_o,
+    output logic        wfi_o,
+    output logic        csr_o,
+    output logic        mul_o,
+    output logic        div_o,
     output logic        any_o
 );
   ctrl_t c;
@@ -48,6 +53,11 @@ module decoder_tb
   assign fence_i_o  = c.fence_i;
   assign ecall_o    = c.ecall;
   assign ebreak_o   = c.ebreak;
+  assign mret_o     = c.mret;
+  assign wfi_o      = c.wfi;
+  assign csr_o      = c.csr;
+  assign mul_o      = c.mul;
+  assign div_o      = c.div;
 
   // Set if anything other than `illegal` is non-zero.
   ctrl_t rest;

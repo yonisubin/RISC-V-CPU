@@ -37,7 +37,8 @@ def imm_j(x):
     )
 
 
-FLAGS = "rd_we uses_rs1 uses_rs2 branch jal jalr load store fence_i ecall ebreak".split()
+FLAGS = "rd_we uses_rs1 uses_rs2 branch jal jalr load store fence_i ecall ebreak"
+FLAGS = (FLAGS + " mret wfi csr mul div").split()
 
 
 def spec(flags, imm=None, **fields):
@@ -59,6 +60,8 @@ TABLE = [
     (F3, 0x100F, spec("fence_i")),
     (FULL, 0x73, spec("ecall")),
     (FULL, 0x100073, spec("ebreak")),
+    (FULL, 0x30200073, spec("mret")),
+    (FULL, 0x10500073, spec("wfi")),
 ]
 for f3 in (0, 1, 4, 5, 6, 7):
     TABLE.append((F3, 0x63 | f3 << 12, spec("uses_rs1 uses_rs2 branch", imm_b)))
@@ -77,6 +80,11 @@ for f3, alt in ((1, 0), (5, 0), (5, 1)):
 for f3, alt in [(f, 0) for f in range(8)] + [(0, 1), (5, 1)]:
     e = spec("rd_we uses_rs1 uses_rs2", op_a=RS1, op_b_imm=0, alu_op=alt << 3 | f3, wb=ALU)
     TABLE.append((F7, 0x33 | f3 << 12 | alt << 30, e))
+for f3 in (1, 2, 3, 5, 6, 7):
+    TABLE.append((F3, 0x73 | f3 << 12, spec("rd_we csr uses_rs1" if f3 < 4 else "rd_we csr")))
+for f3 in range(8):
+    e = spec("rd_we uses_rs1 uses_rs2 " + ("mul" if f3 < 4 else "div"))
+    TABLE.append((F7, 0x33 | f3 << 12 | 1 << 25, e))
 
 
 async def check(dut, x):
@@ -101,7 +109,7 @@ async def check(dut, x):
 
 @cocotb.test()
 async def every_instruction(dut):
-    assert len(TABLE) == 41  # 40 RV32I instructions plus FENCE.I
+    assert len(TABLE) == 57  # 40 RV32I, FENCE.I, MRET, WFI, 6 Zicsr and 8 M
     rng = random.Random(3)
     for mask, match, _ in TABLE:
         for _ in range(300):
@@ -120,6 +128,6 @@ async def every_opcode_and_function_code(dut):
 
 @cocotb.test()
 async def near_misses_of_system_instructions(dut):
-    for x in (0x73, 0x100073):
+    for x in (0x73, 0x100073, 0x30200073, 0x10500073):
         for bit in range(32):
             await check(dut, x ^ (1 << bit))

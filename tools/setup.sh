@@ -17,6 +17,7 @@ LIBRELANE=3.1.0
 KLAYOUT=0.30.14
 KLAYOUT_SHA256=7a9ce3a5001894dc6a4bd61057b7cf8f95e76152e0e754d2c4cf7fa8bcc4ddf0
 SPIKE_REV=78cc59e5ef665e37cb397f14d32713a85f56bde3
+SPIKE_PATCH=1   # change this when the edits to Spike below change
 PDK_REV=e73adb4045731ddec21634146d536380057f6a26   # revision pinned by LibreLane
 
 SUDO=; [ "$(id -u)" = 0 ] || SUDO=sudo
@@ -26,7 +27,7 @@ VENV=$RV_TOOLS/venv
 fetch() {
   [ -d "$3/.git" ] || git init -q "$3"
   git -C "$3" fetch -q --depth 1 --filter=blob:none "$1" "$2"
-  git -C "$3" checkout -q FETCH_HEAD
+  git -C "$3" checkout -q --force FETCH_HEAD
 }
 
 base() {
@@ -52,22 +53,27 @@ sim() {
   done
   mkdir -p "$RV_TOOLS/src"
   fetch https://github.com/riscv-software-src/riscv-tests "$RISCV_TESTS_REV" "$RV_TOOLS/src/riscv-tests"
+  git -C "$RV_TOOLS/src/riscv-tests" submodule update -q --init --depth 1 env
   "$VENV/bin/verilator" --version
 }
 
 spike() {
-  if [ -x "$RV_TOOLS/spike/bin/spike" ] && [ "$(cat "$RV_TOOLS/spike/REV" 2>/dev/null)" = "$SPIKE_REV" ]; then
+  if [ -x "$RV_TOOLS/spike/bin/spike" ] && [ "$(cat "$RV_TOOLS/spike/REV" 2>/dev/null)" = "$SPIKE_REV-$SPIKE_PATCH" ]; then
     echo "spike: up to date"
     return
   fi
   local src=$RV_TOOLS/src/spike
   mkdir -p "$src"
   fetch https://github.com/riscv-software-src/riscv-isa-sim "$SPIKE_REV" "$src"
+  # Spike places its boot ROM and UART where this design has RAM, with no option
+  # to move them. (The debug module at 0 is removed at run time with --no-dm.)
+  sed -i -e 's/^\(#define DEFAULT_RSTVEC *\).*/\10x70000000/' \
+    -e 's/^\(#define NS16550_BASE *\).*/\10x60000000/' "$src/riscv/platform.h"
   git -C "$src" submodule update -q --init --depth 1 --recursive
   mkdir -p "$src/build"
   (cd "$src/build" && ../configure --prefix="$RV_TOOLS/spike" && make -j"$(nproc)" install) \
     >"$src/build.log" 2>&1 || { tail -20 "$src/build.log"; return 1; }
-  echo "$SPIKE_REV" >"$RV_TOOLS/spike/REV"
+  echo "$SPIKE_REV-$SPIKE_PATCH" >"$RV_TOOLS/spike/REV"
   echo "spike: installed"
 }
 

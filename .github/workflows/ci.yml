@@ -17,7 +17,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: tools/setup.sh sim
+      - run: sudo install -d -o "$USER" /opt/rv
+      - uses: actions/cache@v4
+        with:
+          path: /opt/rv/spike
+          key: spike-${{ hashFiles('tools/setup.sh') }}
+      - run: tools/setup.sh sim spike
       - run: make lint
       - run: make test
 
