@@ -44,7 +44,9 @@ DIE_AREA: [0, 0, 4324, 2434]
 CORE_AREA: [365, 365, 3959, 2069]
 # No rows in the narrow gaps beside the SRAMs: their rails would miss the straps.
 FP_MACRO_HORIZONTAL_HALO: 30
-PL_TARGET_DENSITY_PCT: 45
+# Cells fill about a quarter of the channel. Spreading them costs no area and
+# leaves the router more room.
+PL_TARGET_DENSITY_PCT: 35
 
 # Pads, nine per side: five signals and one pair each of core and IO supply.
 # South and north run left to right, east and west bottom to top.
