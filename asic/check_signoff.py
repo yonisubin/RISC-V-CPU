@@ -53,6 +53,12 @@ PAD_SLEW_LIMIT = 3.50
 OPEN_PIN = "u_pad_uart_tx/p2c"
 
 
+# The default in IHP's cell library. Antenna diodes count as loads there, so on
+# the nets that the report lists, only the gates are held to it.
+FANOUT_LIMIT = 8
+DIODE = re.compile(r"ANTENNA_\w+$")
+
+
 def is_chip(run_dir: Path) -> bool:
     """A run is held to the chip's checks unless it is known to be a block."""
     try:
@@ -107,6 +113,52 @@ def slew_problems(run_dir: Path, metrics: dict) -> list[str]:
                 problems.append(f"{pin}: driven edge not checked, run pad_slew.tcl")
             elif not 0 < slew <= PAD_SLEW_LIMIT:
                 problems.append(f"{pin}: driven edge {slew} ns, limit {PAD_SLEW_LIMIT}")
+    return problems
+
+
+def fanout_problems(run_dir: Path, count: int) -> list[str]:
+    """No listed net may drive more than FANOUT_LIMIT gates, without diodes."""
+    reports = sorted(
+        run_dir.glob("*-openroad-stapostpnr"), key=lambda p: int(p.name.split("-")[0])
+    )
+    try:
+        text = (reports[-1] / CORNERS[-1] / "checks.rpt").read_text()
+        (netlist,) = (run_dir / "final" / "nl").glob("*.v")
+        cells = netlist.read_text()
+    except (OSError, IndexError, ValueError):
+        return ["no fanout report or netlist"]
+    section = re.search(r"^max fanout$(.*?)(?=^max |^=====|\Z)", text, re.M | re.S)
+    # The slack column is empty where it is -1.
+    rows = re.findall(
+        r"^(\S+)/(\w+)\s+\d+\s+(\d+)\s+(?:-\d+\s+)?\(VIOLATED\)",
+        section[1] if section else "",
+        re.M,
+    )
+    problems = []
+    if len(rows) != count:
+        problems.append(f"{count} counted, {len(rows)} listed")
+
+    pins = {}  # (cell, pin): net
+    loads = {}  # net: names of the cells on it
+    cell_text = r"^\s*\w+\s+(\\\S+|\w+)\s*\((\s*\..*?)\);"
+    for cell in re.finditer(cell_text, cells, re.M | re.S):
+        name = cell[1].replace("\\", "")
+        for pin, value in re.findall(r"\.(\w+)\s*\(([^()]*)\)", cell[2]):
+            # A bus pin has a list of nets: {a, b, c}.
+            for net in value.strip().strip("{}").split(","):
+                net = net.strip()
+                pins[name, pin] = net
+                loads.setdefault(net, []).append(name)
+    for cell, pin, total in rows:
+        cell = cell.replace("\\", "")
+        on_net = list(loads.get(pins.get((cell, pin)), []))
+        if cell in on_net:
+            on_net.remove(cell)
+        if len(on_net) != int(total):
+            problems.append(f"{cell}: {total} loads reported, {len(on_net)} in netlist")
+        gates = [name for name in on_net if not DIODE.match(name)]
+        if len(gates) > FANOUT_LIMIT:
+            problems.append(f"{cell} drives {len(gates)} gates")
     return problems
 
 
@@ -242,11 +294,17 @@ def main(run_dir: str, reduced_magic: bool = False) -> int:
             value = f"{value}, all accepted exceptions" if ok else value
         report(name, value, ok)
 
-    # Not judged, but never left out; see asic/README.md.
     fanout = metrics.get("design__max_fanout_violation__count")
-    if fanout != 0:
-        shown = "not run" if fanout is None else f"{fanout} violations, not judged"
-        print(f"note  {'Max fanout':<32} {shown}")
+    if fanout and is_chip(Path(run_dir)):
+        problems = fanout_problems(Path(run_dir), fanout)
+        for problem in problems:
+            print(f"      {problem}")
+        ok = not problems
+        exceptions |= ok
+        text = f"{fanout} nets, at most {FANOUT_LIMIT} gates, rest antenna diodes"
+        report("Max fanout", text if ok else fanout, ok)
+    else:
+        report("Max fanout", fanout, fanout == 0)
 
     if is_chip(Path(run_dir)):
         for name, (value, ok) in layout_problems(Path(run_dir), metrics).items():

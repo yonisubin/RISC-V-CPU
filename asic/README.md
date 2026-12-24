@@ -74,7 +74,16 @@ the worst 36. The 8 is the default in IHP's cell library, which counts pins and
 gives no limit for single cells. None of these nets drives more than 8 gates. The
 other loads are the diodes that protect the gates from antenna damage. What a
 driver can handle is checked with the extracted wires, as slew and capacitance.
-`check_signoff.py` shows the number but does not judge it.
+`check_signoff.py` counts the gates on each listed net in the netlist and fails
+above 8.
+
+## IR drop
+
+This is for information only: the flow sets no limit. At the typical corner the
+worst drop is 0.28 mV on VDD and 0.16 mV on VSS. The figure is optimistic. It
+assumes the tool's default switching activity, which gives 2.4 mW for the whole
+chip, and not the activity of a real program. The drop grows in proportion to the
+power, so 100 times the power would give about 28 mV, or 2.3% of 1.2 V.
 
 ## Buffers added after routing
 
