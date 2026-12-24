@@ -1,0 +1,10 @@
+# RV32I_Zifencei without CSRs or traps: what the core can do before M4.
+# Everything except the list of extensions is shared with rv32im.
+name: rv32i
+compiler_exe: riscv-none-elf-gcc
+objdump_exe: riscv-none-elf-objdump
+ref_model_exe: sail_riscv_sim
+udb_config: rv32i.yaml
+linker_script: ../rv32im/link.ld
+dut_include_dir: ../rv32im
+include_priv_tests: false
