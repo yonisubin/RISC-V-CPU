@@ -34,6 +34,11 @@ Why the design is the way it is. The specification says *what*; this says *why*.
   `IO_PIN_MIN_DISTANCE` for every block hardened with automatic pin placement.
 - **KLayout.** The PyPI package is only the library. The PDK's DRC deck needs
   the application, which `tools/setup.sh` installs from klayout.org.
+- **Filler rules.** The PDK's `gatpolyfiller` table takes about 30 minutes on
+  the full chip, nearly all of it in one rule that compares the filler with
+  every shape. `tests/drc/fast_filler.py` is a pre-check that looks only near
+  the filler and takes about a minute per table. It runs on a copy of the rules
+  and is not a sign-off result: the unmodified tables decide.
 - **Sign-off.** LibreLane can skip a check with only a warning, so
   `asic/check_signoff.py` treats a missing result as a failure.
 - **`timing__setup_r2r__ws` = `inf`** does not mean paths are untimed. It is

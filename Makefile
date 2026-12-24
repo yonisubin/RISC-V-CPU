@@ -14,7 +14,7 @@ HARNESS := tb/sim/sim_main.cpp tb/sim/elf_loader.h
 SIM     := $(BUILD)/sim/Vtb_top
 SIM_REF := $(BUILD)/sim-ref/Vtb_top
 
-.PHONY: all lint unit sim smoke isa traps interrupts memory lockstep mutate coverage soc act4 synth gate test gds-smoke clean
+.PHONY: all lint unit sim smoke isa traps interrupts memory lockstep mutate coverage soc act4 synth gate drc-precheck-test test gds-smoke clean
 all: lint test
 
 lint:
@@ -104,6 +104,11 @@ test: unit soc smoke isa traps interrupts memory coverage
 # power-up states. NETLIST takes a flat netlist from the layout flow instead.
 gate:
 	python3 tests/gate/run.py -j 2 $(if $(NETLIST),--netlist $(NETLIST)) $(GATE_ARGS)
+
+# Compares the fast filler pre-check (tests/drc) with the PDK's own rules on
+# layouts with planted errors.
+drc-precheck-test:
+	python3 tests/drc/test_fast_filler.py
 
 # Counter from RTL to GDSII; fails if any timing, DRC, LVS or antenna check does.
 gds-smoke:
