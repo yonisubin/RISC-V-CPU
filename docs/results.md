@@ -76,7 +76,9 @@ This used one parasitic extraction corner (nominal), the PDK's default.
   after `mstatus.MIE` is cleared could not fail, because it read its counter in
   the very instruction that was interrupted. It now checks where the interrupt
   was taken, and catches the bug. The core was correct.
-- **Open:** the complete run of the new planted bugs.
+- Planted bugs: 49 were tried and 46 caught. Besides the one above, two were
+  missed that cannot give a wrong result, only lose time, so they are off the list:
+  starting a divide or a RAM access behind a waiting peripheral access.
 
 ### Certification tests (ACT4)
 
@@ -99,8 +101,8 @@ bus and that the ROM matches its source.
 ## Core synthesis
 
 `make synth`, IHP SG13G2, 50 MHz, before layout: 22,110 cells and 0.333 mm² of
-cell area. Setup slack at the slow corner is 8.3 ns overall and 11.1 ns between
-registers.
+cell area (commit 80581f1, before the three-cycle multiplier). Setup slack at the
+slow corner is 8.3 ns overall and 11.1 ns between registers.
 
 These figures are optimistic: there are no wire delays, and the port delays that
 stand for the SRAMs and the address decode are estimates (`asic/core/core.sdc`).
@@ -118,8 +120,8 @@ Simulated at 50 MHz from on-chip RAM, compiled with GCC 13.2.0.
 
 - Both CoreMark runs (1800 iterations with the performance and the validation
   seeds) last over 10 s and report correct operation, as a valid score requires.
-- Measured on the RTL of commit 14ed80d. The only later change moves a
-  declaration.
+- **To be repeated:** measured on the RTL of commit 14ed80d, whose multiply took one
+  cycle less than it does now.
 - To repeat: `make run-coremark COREMARK_ITERATIONS=1800`, the same with
   `COREMARK_RUN=VALIDATION`, and `make run-dhrystone DHRY_RUNS=300000`.
 

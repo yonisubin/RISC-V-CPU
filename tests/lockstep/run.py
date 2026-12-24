@@ -118,7 +118,7 @@ def random_program(seed: int, args) -> Result:
         cmd = [sys.executable, ROOT / "tests/random/gen.py", "--seed", str(seed), "--m", "--csr"]
         src.write_text(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
     else:
-        src.write_text(Generator(seed, interrupts=kind == 1).program(args.blocks, args.iterations))
+        src.write_text(Generator(seed, interrupts=kind == 1, muldiv_weight=args.muldiv_weight).program(args.blocks, args.iterations))
     subprocess.run(
         [args.cc, "-march=rv32im_zicsr_zifencei", "-mabi=ilp32", "-nostdlib", "-Wl,--no-warn-rwx-segments",
          "-T", ROOT / "tests/riscv-tests/link.ld", "-Wl,--defsym=DATA_BASE=0x10000000",
@@ -141,6 +141,7 @@ def main() -> int:
     p.add_argument("--seed", type=int, default=1, help="first seed")
     p.add_argument("--blocks", type=int, default=400)
     p.add_argument("--iterations", type=int, default=20)
+    p.add_argument("--muldiv-weight", type=float, default=1.5, help="share of multiplies and divides")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--keep-logs", action="store_true", help="keep the core's traces in build/lockstep")
     p.add_argument("elf", type=Path, nargs="*", help="compare these programs instead")

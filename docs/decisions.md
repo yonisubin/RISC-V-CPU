@@ -23,7 +23,8 @@ Why the design is the way it is. The specification says *what*; this says *why*.
 | 17 | Peripheral registers accept word accesses only; smaller ones fault | Byte lanes in every register would cost logic that no driver needs. |
 | 18 | CSR instructions wait in EX until MEM and WB are empty | They then see an exact `minstret` and need no forwarding of their own. CSR access is rare, so up to two lost cycles do not matter. |
 | 19 | An interrupt is attached to the instruction in ID, never behind a CSR write or MRET still in EX | Clearing `mstatus.MIE` must take effect at once, or an interrupt could enter a critical section. |
-| 20 | A multiply takes two cycles in EX | Too little margin at 50 MHz in trial layout estimates for forwarding, multiplying and storing the result in one cycle. |
+| 20 | A multiply takes three cycles in EX, split where only two numbers are left to add | With realistic wire loads in the trial layout, a two-cycle version missed 50 MHz by 8.6 ns at the slow corner. Splitting into four smaller products hardly helped, because each still ends in its own carry chain. |
+| 21 | Loads, stores and JALR have their own address adder, and the core requests a memory access without waiting to hear whether the address is valid | Both shorten the path to the RAM address and write enable, the tightest one in the trial layout, at no cost in cycles. The memories ignore requests outside their range. |
 
 ## Flow notes
 

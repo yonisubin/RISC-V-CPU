@@ -13,8 +13,8 @@ progress; see the [milestones](docs/SPEC.md#milestones).
 | Instruction set | RV32IM, Zicsr, Zifencei; machine mode |
 | Pipeline | 5 stages, in order, full forwarding, static branch prediction |
 | Memory and peripherals | 64 KiB + 64 KiB RAM, boot ROM, timer, UART, GPIO |
-| CoreMark | 2.80 CoreMark/MHz |
-| Dhrystone | 1.33 DMIPS/MHz |
+| CoreMark | 2.80 CoreMark/MHz (before the multiplier became one cycle slower) |
+| Dhrystone | 1.33 DMIPS/MHz (the same) |
 | Checked against | Spike, over 10 million random instructions with interrupts; the ACT4 certification tests |
 
 Everything measured, with its limits, is in the [results](docs/results.md).
@@ -39,6 +39,7 @@ arguments also installs the chip layout tools and the process design kit.
 | `make unit` | Unit tests of each module |
 | `make isa` | Official instruction tests (riscv-tests) |
 | `make traps interrupts` | Every trap cause; timer and software interrupts, WFI |
+| `make memory` | Memory boundaries, forwarded addresses, multiplies in a row |
 | `make lockstep N=1e7 SEED=42` | Compares random programs with Spike, instruction by instruction |
 | `make coverage` | The same, and checks that every pipeline hazard occurred |
 | `make mutate` | Plants known bugs and checks that the tests notice them |

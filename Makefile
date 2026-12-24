@@ -14,7 +14,7 @@ HARNESS := tb/sim/sim_main.cpp tb/sim/elf_loader.h
 SIM     := $(BUILD)/sim/Vtb_top
 SIM_REF := $(BUILD)/sim-ref/Vtb_top
 
-.PHONY: all lint unit sim smoke isa traps interrupts lockstep mutate coverage soc act4 synth test gds-smoke clean
+.PHONY: all lint unit sim smoke isa traps interrupts memory lockstep mutate coverage soc act4 synth test gds-smoke clean
 all: lint test
 
 lint:
@@ -59,13 +59,18 @@ isa: $(SIM) $(SIM_REF)
 traps: $(SIM) $(SIM_REF)
 	python3 tests/traps/run.py $(CROSS)gcc $(SIM) $(SIM_REF)
 
-# Interrupts from the CLINT, WFI and vectoring, with and without wait states
+# Directed programs, run with and without wait states: interrupts from the CLINT,
+# WFI and vectoring; memory boundaries, forwarded addresses and multiplies in a row
 $(BUILD)/interrupts.elf: tests/interrupts/interrupts.S tests/riscv-tests/link.ld
+$(BUILD)/memory.elf: tests/memory/memory.S tests/riscv-tests/link.ld rtl/soc/boot_rom.sv
+rom_word = 0x$(shell sed -n "s/.*10'h00$1: rdata_o = 32'h\([0-9a-f]*\);/\1/p" rtl/soc/boot_rom.sv)
+$(BUILD)/memory.elf: CFLAGS += -DROM_WORD0=$(call rom_word,0) -DROM_WORD1=$(call rom_word,1)
+$(BUILD)/interrupts.elf $(BUILD)/memory.elf:
 	@mkdir -p $(@D)
 	$(CROSS)gcc $(CFLAGS) -T tests/riscv-tests/link.ld -Wl,--defsym=DATA_BASE=0x10000000 -o $@ $<
-interrupts: $(SIM) $(BUILD)/interrupts.elf
-	$(SIM) $(BUILD)/interrupts.elf
-	for seed in 1 2 3 4 5; do $(SIM) --mmio-wait --seed $$seed $(BUILD)/interrupts.elf || exit 1; done
+interrupts memory: %: $(SIM) $(BUILD)/%.elf
+	$(SIM) $(BUILD)/$@.elf
+	for seed in 1 2 3 4 5; do $(SIM) --mmio-wait --seed $$seed $(BUILD)/$@.elf || exit 1; done
 
 # Random programs compared with Spike, instruction by instruction
 N ?= 1e6
@@ -93,7 +98,7 @@ act4:
 	tests/act4/build_sim.sh
 	tests/act4/run.py --sim $(BUILD)/act4/sim/Vtb_top --sim-large $(BUILD)/act4/sim-256k/Vtb_top
 
-test: unit soc smoke isa traps interrupts coverage
+test: unit soc smoke isa traps interrupts memory coverage
 
 # Counter from RTL to GDSII; fails if any timing, DRC, LVS or antenna check does.
 gds-smoke:

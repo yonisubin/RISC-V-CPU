@@ -53,7 +53,8 @@ start:"""
 
 
 class Generator:
-    def __init__(self, seed: int, interrupts: bool = False):
+    def __init__(self, seed: int, interrupts: bool = False, muldiv_weight: float = 1.5):
+        self.muldiv_weight = muldiv_weight
         self.interrupts = interrupts
         self.rng = random.Random(seed)
         self.lines: list[str] = []
@@ -263,7 +264,7 @@ class Generator:
             (self.backward_branch, 2),
             (self.loop, 1),
             (self.jump, 3),
-            (self.muldiv, 1.5),
+            (self.muldiv, self.muldiv_weight),
             (self.csr, 0.8),
             (self.mmio, 0.5),
             (self.trap, 0.3),

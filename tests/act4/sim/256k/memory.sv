@@ -29,6 +29,7 @@ module memory (
   assign d_sel_dmem = dmem_addr_i[31:18] == 14'(32'h1000_0000 >> 18);
   assign dmem_mmio_o = dmem_addr_i[31:16] == 16'h0200 || dmem_addr_i[31:13] == 19'(32'h2000_0000 >> 13);
   assign dmem_err_o = !d_sel_imem && !d_sel_dmem && !dmem_mmio_o;
+  // As in the real one, a request must do nothing when either is set.
   assign d_use_imem = dmem_req_i && d_sel_imem;
   assign imem_gnt_o = !d_use_imem;
 
@@ -65,20 +66,22 @@ module memory (
   );
 
   // Which memory the read data belongs to, and whether the last fetch was legal.
-  logic rsel_imem_q, fetch_err_q;
+  logic dsel_iram_q, dsel_dram_q, fetch_err_q;
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
-      rsel_imem_q <= 1'b0;
+      dsel_iram_q <= 1'b0;
+      dsel_dram_q <= 1'b0;
       fetch_err_q <= 1'b0;
     end else begin
-      if (dmem_req_i) rsel_imem_q <= d_use_imem;
+      dsel_iram_q <= dmem_req_i && d_sel_imem;
+      dsel_dram_q <= dmem_req_i && d_sel_dmem;
       if (imem_req_i && imem_gnt_o) fetch_err_q <= !fetch_ok;
     end
   end
 
   assign imem_rdata_o = i_rdata;
   assign imem_err_o   = fetch_err_q;
-  assign dmem_rdata_o = rsel_imem_q ? i_rdata : d_rdata;
+  assign dmem_rdata_o = ({32{dsel_iram_q}} & i_rdata) | ({32{dsel_dram_q}} & d_rdata);
 
   logic unused;
   assign unused = &{imem_addr_i[1:0], dmem_addr_i[1:0]};

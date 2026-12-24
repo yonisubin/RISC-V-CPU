@@ -277,6 +277,11 @@ module core
   end
   assign op_b = ctrl_ex.op_b_imm ? id_ex_q.imm : rs2_ex;
 
+  // Loads, stores and JALR get their address from an adder of their own. The ALU
+  // computes the same sum, but later than the memories can take it.
+  logic [31:0] addr_ex;
+  assign addr_ex = rs1_ex + id_ex_q.imm;
+
   alu u_alu (
       .op_i    (ctrl_ex.alu_op),
       .a_i     (op_a),
@@ -291,7 +296,7 @@ module core
   );
   store_align u_store_align (
       .size_i      (id_ex_q.instr[13:12]),
-      .offset_i    (alu_result[1:0]),
+      .offset_i    (addr_ex[1:0]),
       .data_i      (rs2_ex),
       .be_o        (dmem_be_o),
       .data_o      (dmem_wdata_o),
@@ -302,11 +307,14 @@ module core
   assign ok_ex = id_ex_q.valid && !id_ex_q.exc && !older_exc;
 
   logic [31:0] mul_result, div_result, csr_rdata, mepc;
-  logic div_done, csr_illegal, csr_wait, wfi_wake, wfi_wake_q, mul_ready_q;
+  logic div_done, csr_illegal, csr_wait, wfi_wake, wfi_wake_q, mul_busy_q, mul_ready_q;
 
-  // A multiply takes two cycles. The first stores the forwarded operands in
-  // id_ex_q, as every stall does; the second multiplies from there.
+  // A multiply takes three cycles. The first stores the forwarded operands in
+  // id_ex_q, as every stall does, where they stay. The second forms the partial
+  // products from there and the third adds them up.
   mul u_mul (
+      .clk_i,
+      .rst_ni,
       .op_i    (id_ex_q.instr[13:12]),
       .a_i     (id_ex_q.rs1),
       .b_i     (id_ex_q.rs2),
@@ -370,10 +378,12 @@ module core
   // at them one cycle late to keep them out of the fetch address path.
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
+      mul_busy_q  <= 1'b0;
       mul_ready_q <= 1'b0;
       wfi_wake_q  <= 1'b0;
     end else begin
-      mul_ready_q <= ok_ex && ctrl_ex.mul && stall_ex;
+      mul_busy_q  <= ok_ex && ctrl_ex.mul && stall_ex;
+      mul_ready_q <= ok_ex && ctrl_ex.mul && stall_ex && mul_busy_q;
       wfi_wake_q  <= wfi_wake;
     end
   end
@@ -385,7 +395,7 @@ module core
     target_ex   = pc4_ex;
     if (ctrl_ex.jalr) begin
       redirect_ex = ok_ex && !stall_ex;
-      target_ex   = {alu_result[31:1], 1'b0};
+      target_ex   = {addr_ex[31:1], 1'b0};
     end else if (ctrl_ex.branch) begin
       redirect_ex = ok_ex && !stall_ex && taken != id_ex_q.predicted_taken;
       target_ex   = taken ? id_ex_q.target : pc4_ex;
@@ -398,12 +408,12 @@ module core
   end
 
   logic jump_misaligned;
-  assign jump_misaligned = (ctrl_ex.jalr && alu_result[1]) ||
+  assign jump_misaligned = (ctrl_ex.jalr && addr_ex[1]) ||
       ((ctrl_ex.jal || (ctrl_ex.branch && taken)) && id_ex_q.target[1]);
 
   assign access       = ctrl_ex.load || ctrl_ex.store;
-  assign dmem_addr_o  = alu_result;
-  assign dmem_req_o   = ok_ex && !stall_mem && access && !misaligned && !dmem_err_i && !dmem_mmio_i;
+  assign dmem_addr_o  = addr_ex;
+  assign dmem_req_o   = ok_ex && !stall_mem && access && !misaligned;
   assign dmem_we_o    = ctrl_ex.store;
 
   // Peripheral registers only take whole words.
@@ -424,7 +434,7 @@ module core
         req: access,
         we: ctrl_ex.store,
         be: dmem_be_o,
-        addr: alu_result,
+        addr: addr_ex,
         wdata: dmem_wdata_o,
         rdata: '0
     };
