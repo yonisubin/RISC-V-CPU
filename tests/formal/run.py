@@ -56,6 +56,8 @@ BUGS = [
      "dmem_err_i || (dmem_mmio_i && id_ex_q.instr[13:12] != 2'b10)", "dmem_err_i", "insn_sb_ch0"),
     ("mul-too-early", "core", "rtl/core/core.sv", "ctrl_ex.mul && !mul_ready_q",
      "ctrl_ex.mul && !mul_busy_q", "insn_mul_ch0"),
+    ("ignored-request-counts", "core", "tests/formal/wrapper_core.sv",
+     "dmem_req && !io && (dmem_we ? w : r)", "dmem_req", "bus_dmem_ch0"),
     ("csrrc-ignored", "core", "rtl/core/csr.sv", "rdata_o & ~wdata_i", "rdata_o",
      "csrc_any_mscratch_ch0"),
 ]

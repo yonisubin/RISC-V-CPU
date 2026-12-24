@@ -17,6 +17,9 @@ data, lost fetch grants, peripheral wait states, interrupts and `mtime`. What is
 assumed about them:
 
 - The RAM holds its output while nothing is requested. The core relies on this.
+- The memory block ignores data requests to peripherals, unmapped addresses and
+  stores to the ROM. The core makes them without looking at the address, and
+  `bus_dmem` does not count them as accesses.
 - For `hang` and `liveness` only: at most two lost grants or wait states in a
   row, no interrupts, no WFI.
 - For `csrc_any` only: no trapped `mscratch` access. That check ignores the

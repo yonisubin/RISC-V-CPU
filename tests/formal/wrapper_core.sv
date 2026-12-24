@@ -124,13 +124,18 @@ module rvfi_wrapper (
 
 `ifdef RISCV_FORMAL_BUS
   // Channel 0 fetch, 1 RAM data, 2 peripherals. RAM answers a cycle later.
+  //
+  // The core requests every aligned access, whatever its address. The memory
+  // block ignores requests to peripherals, unmapped addresses and stores to the
+  // ROM, so those are not accesses here either. dmem_rdata stays free after them.
+  wire ram_access = dmem_req && !io && (dmem_we ? w : r);
   reg i_q = 0, d_q = 0, d_we_q;
   reg [31:0] i_addr_q, d_addr_q, d_wdata_q;
   reg [3:0] d_be_q;
   always @(posedge clock) begin
     i_q       <= !reset && imem_req && imem_gnt;
     i_addr_q  <= imem_addr;
-    d_q       <= !reset && dmem_req;
+    d_q       <= !reset && ram_access;
     d_we_q    <= dmem_we;
     d_be_q    <= dmem_be;
     d_addr_q  <= dmem_addr;
