@@ -39,13 +39,19 @@ module chip (
       .pad(uart_rx_pad),
       .p2c(uart_rx)
   );
-  sg13g2_IOPadOut16mA u_pad_uart_tx (
+  // Always an output. The gate of the unused input buffer keeps the antenna
+  // ratio of the supply rail that runs around the pad ring below its limit.
+  /* verilator lint_off PINCONNECTEMPTY */
+  sg13g2_IOPadInOut30mA u_pad_uart_tx (
       `PAD_POWER_COMMA
-      .pad(uart_tx_pad),
-      .c2p(uart_tx)
+      .pad   (uart_tx_pad),
+      .c2p   (uart_tx),
+      .c2p_en(1'b1),
+      .p2c   ()
   );
+  /* verilator lint_on PINCONNECTEMPTY */
   for (genvar i = 0; i < 16; i++) begin : gen_gpio
-    sg13g2_IOPadInOut16mA u_pad (
+    sg13g2_IOPadInOut30mA u_pad (
         `PAD_POWER_COMMA
         .pad   (gpio_pad[i]),
         .c2p   (gpio_out[i]),

@@ -32,6 +32,18 @@ The PDK has no SRAM library at −40 °C, so the fast corner
 
 Setup is decided by the slow corner, where all libraries agree.
 
+## Timing exceptions
+
+`chip/chip.sdc` contains two. Read the sign-off results with them in mind.
+
+| Path | Not checked | Reason |
+| --- | --- | --- |
+| `rst_n_pad` to the reset synchroniser (`rst_sync`, two flip-flops) | Everything, in effect recovery and removal | The pad is asynchronous, and the synchroniser exists to absorb that. The pad reaches no other flip-flop. |
+| `uart_rx_pad` and `gpio_pad[*]` to the first flip-flop of their two-stage synchronisers (17 flip-flops) | Hold only | The pads are asynchronous. They reach no other flip-flop. |
+
+The synchronised reset to all other flip-flops is checked at every corner. Both
+statements about what the pads reach must be checked again after an RTL change.
+
 ## Third-party files
 
 `chip/bondpad/` is copied from IHP's
