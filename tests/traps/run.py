@@ -43,9 +43,24 @@ for op, size in {"lh": 2, "lhu": 2, "lw": 4, "sh": 2, "sw": 4}.items():
             f"li t0, 0x10000100; fault: {op} t1, {offset}(t0)",
         )
 
+# Instructions younger than a fault are already in the pipeline and must leave no
+# trace; the simulator compares memory with what retired. t5 and t6 are set up below.
+for gap in range(4):
+    after = "nop; " * gap + "sw t6, 0(t5); sb t6, 5(t5); jal x0, _start"
+    CASES[f"store_{gap}_after_ecall"] = (11, f"fault: ecall; {after}")
+    CASES[f"store_{gap}_after_illegal"] = (2, f"fault: .word 0; {after}")
+    CASES[f"store_{gap}_after_load_fault"] = (5, f"li t0, 0x40000000; fault: lw t1, 0(t0); {after}")
+    CASES[f"store_{gap}_after_misaligned_store"] = (6, f"fault: sw t6, 1(t5); {after}")
+CASES["wrong_path_fault"] = (None, "beq x0, x0, ok; .word 0; ecall")
+CASES["wrong_path_store"] = (None, "beq x0, x0, ok; sw t6, 0(t5); sw t6, 4(t5)")
+CASES["wrong_path_store_jalr"] = (None, "la t0, ok; jr t0; sw t6, 0(t5); sw t6, 4(t5)")
+CASES["second_fault_ignored"] = (3, "fault: ebreak; ecall; .word 0")
+
 TEMPLATE = """
     .globl _start, tohost
 _start:
+    li t5, 0x10000200
+    li t6, 0x600dcafe
     {body}
 ok: li t0, 1
     la t1, tohost
@@ -57,7 +72,7 @@ tohost: .word 0
 """
 
 
-def run(sim, cc, name):
+def run(sims, cc, name):
     cause, body = CASES[name]
     src, elf = OUT / f"{name}.S", OUT / f"{name}.elf"
     src.write_text(TEMPLATE.format(body=body.replace("; ", "\n    ")))
@@ -67,25 +82,31 @@ def run(sim, cc, name):
          src, "-o", elf],
         check=True,
     )  # fmt: skip
-    r = subprocess.run([sim, elf], capture_output=True, text=True)
-    if cause is None:
-        return r.returncode == 0, r.stdout + r.stderr
-    nm = subprocess.run([cc.replace("gcc", "nm"), elf], capture_output=True, text=True, check=True)
-    pc = int(re.search(r"^(\w+) \w fault$", nm.stdout, re.M).group(1), 16)
-    want = f"cause {cause} at pc {pc:#010x}"
-    ok = r.returncode == 3 and f": {want}," in r.stdout
-    return ok, f"wanted {want}, got: {r.stdout}{r.stderr}"
+    if cause is not None:
+        nm = [cc.replace("gcc", "nm"), elf]
+        symbols = subprocess.run(nm, capture_output=True, text=True, check=True).stdout
+        pc = int(re.search(r"^(\w+) \w fault$", symbols, re.M).group(1), 16)
+        want = f"cause {cause} at pc {pc:#010x}"
+    for sim in sims:
+        r = subprocess.run([sim, elf], capture_output=True, text=True)
+        if cause is None:
+            ok = r.returncode == 0
+        else:
+            ok = r.returncode == 3 and f": {want}," in r.stdout
+        if not ok:
+            return False, f"{sim}: wanted {want if cause is not None else 'a pass'}, got: {r.stdout}{r.stderr}"
+    return True, ""
 
 
 def main() -> int:
-    sim, cc = sys.argv[1:]
+    cc, *sims = sys.argv[1:]
     OUT.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor() as pool:
-        results = dict(zip(CASES, pool.map(lambda n: run(sim, cc, n), CASES)))
+        results = dict(zip(CASES, pool.map(lambda n: run(sims, cc, n), CASES)))
     failed = {n: text for n, (ok, text) in results.items() if not ok}
     for name, text in failed.items():
         print(f"FAIL    {name}: {text.strip()}")
-    print(f"{len(CASES) - len(failed)} of {len(CASES)} trap cases passed")
+    print(f"{len(CASES) - len(failed)} of {len(CASES)} trap cases passed on each of {len(sims)} core(s)")
     return 1 if failed else 0
 
 

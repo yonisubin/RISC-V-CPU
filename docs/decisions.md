@@ -18,6 +18,8 @@ Why the design is the way it is. The specification says *what*; this says *why*.
 | 12 | Formal verification required, not optional | A bug in silicon cannot be patched. |
 | 13 | The single-cycle core lives in `tb/ref/`, not `rtl/` | It needs memories with combinational reads, which the SRAM macros do not have. It exists to prove the shared modules and to serve as a simple reference. |
 | 14 | Reset every register in the register file | SG13G2 flip-flops all have a reset pin, so it costs little and makes simulation match the chip. |
+| 15 | Patch two addresses in Spike | Its boot ROM and UART sit where this design has RAM, and no option moves them. Changing our memory map to suit a simulator would be the wrong way round. |
+| 16 | The simulator keeps a shadow memory, changed only by retired stores | Comparing it with the real RAMs exposes stores from flushed or trapping instructions, which the retire trace cannot show. |
 
 ## Flow notes
 

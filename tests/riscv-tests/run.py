@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds and runs a riscv-tests suite on the simulator.
+"""Builds and runs a riscv-tests suite on one or more simulators.
 
 Each test runs twice: with its data in data RAM, and with everything in
 instruction RAM. The test list comes from the suite's own Makefrag, so a test
@@ -45,21 +45,25 @@ def run_one(args, suite, test, layout):
     built = subprocess.run(cmd, capture_output=True, text=True)
     if built.returncode:
         return False, f"BUILD   {elf.name}\n{built.stderr}"
-    ran = subprocess.run([args.sim, elf], capture_output=True, text=True)
-    return ran.returncode == 0, (ran.stdout + ran.stderr).strip().replace(f"{elf}", elf.name)
+    ok, text = True, []
+    for sim in args.sim:
+        ran = subprocess.run([sim, elf], capture_output=True, text=True)
+        ok &= ran.returncode == 0
+        text.append(f"{sim.parent.name:<8}" + (ran.stdout + ran.stderr).strip())
+    return ok, "\n".join(text).replace(f"{elf}", elf.name)
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--sim", type=Path, required=True)
+    p.add_argument("--sim", type=Path, nargs="+", required=True)
     p.add_argument("--src", type=Path, required=True, help="riscv-tests checkout")
     p.add_argument("--cc", default="riscv64-unknown-elf-gcc")
     p.add_argument("-v", "--verbose", action="store_true")
-    p.add_argument("suites", nargs="+")
+    p.add_argument("--suite", nargs="+", required=True)
     args = p.parse_args()
 
     jobs, excluded = [], []
-    for suite in args.suites:
+    for suite in args.suite:
         for test in suite_tests(args.src, suite):
             for layout in LAYOUTS:
                 reason = EXCLUDED.get((suite, test, None)) or EXCLUDED.get((suite, test, layout))
@@ -76,7 +80,7 @@ def main() -> int:
         print(text)
     for line in excluded:
         print("excluded", line)
-    print(f"{len(jobs) - len(failed)} of {len(jobs)} runs passed")
+    print(f"{len(jobs) - len(failed)} of {len(jobs)} runs passed on each of {len(args.sim)} core(s)")
     return 1 if failed or not jobs else 0
 
 

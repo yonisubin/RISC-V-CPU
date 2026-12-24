@@ -71,4 +71,23 @@ package rv_pkg;
     EXC_ECALL_M          = 4'd11
   } exc_e;
 
+  // Retire trace, compared against a reference model in simulation. The chip
+  // leaves it unconnected and synthesis removes the logic behind it.
+  typedef struct packed {
+    logic        req;
+    logic        we;
+    logic [3:0]  be;
+    logic [31:0] addr;
+    logic [31:0] wdata;
+  } mem_trace_t;
+
+  typedef struct packed {
+    logic        valid;
+    logic [31:0] pc;
+    logic [31:0] instr;
+    logic        rd_we;
+    logic [31:0] rd_data;
+    mem_trace_t  mem;
+  } retire_t;
+
 endpackage

@@ -224,7 +224,7 @@ Each step ends at a test gate, so a bug can't hide behind later complexity. Resu
 
 - [x] **M0 — Tools and flow.** Gate: lint and tests pass locally and in CI; a counter goes through the full flow to a clean GDSII.
 - [x] **M1 — Single-cycle RV32I in simulation.** Gate: unit tests and all applicable `rv32ui` tests pass in Verilator (`ma_data` expects misaligned accesses to work, so it does not apply).
-- [ ] **M2 — 5-stage pipeline.** Gate: `rv32ui` still passes; lockstep diff against Spike is clean on 10^6 instructions.
+- [x] **M2 — 5-stage pipeline.** Gate: all applicable `rv32ui` tests still pass; lockstep diff against Spike is clean on 10^6 instructions.
 - [ ] **M3 — Hazards and forwarding hardened.** Gate: random programs are clean over 10^7 instructions; formal checks pass; CPI measured.
 - [ ] **M4 — Zicsr, traps and interrupts.** Gate: applicable `rv32mi` tests pass; interrupt tests work.
 - [ ] **M5 — M extension.** Gate: `rv32um` passes; ACT4 is 100% for RV32IM + Zicsr + Zifencei.
