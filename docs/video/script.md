@@ -989,7 +989,7 @@ Check these again before recording. **Will change** marks figures that depend on
 | 27 | The router that never finished | `docs/decisions.md`, Flow notes |
 | 28 | 8.6 ns; the four-part multiplier; the address adder | Decisions 20 and 21 |
 | 26 | Processor: 328 clock buffers | Trial layout of the core alone at commit 722ba2f, with `asic/core_layout/` from the same branch. **Will change** |
-| 30 | 0.80 × 0.82 mm, 25,638 cells, 328 clock buffers, 2,075 delays; broken rules 13,595, 8,575, 8,348, 138, 0; 1.35 m of wire, 178,107 vias; 6.82, 5.85 and 0.56 ns to spare; no hold violations | Trial run of `asic/core_layout`, at commit 722ba2f, after extraction. Broken rules are from the first routing run, before antenna repair. The paths to spare include input and output allowances for the memories. **Will change** |
+| 30 | 0.80 × 0.82 mm, 25,638 cells, 328 clock buffers, 2,075 delays; broken rules 13,595, 8,575, 8,348, 138, 0; 1.35 m of wire, 178,107 vias; 6.82, 5.85 and 0.56 ns to spare; no hold violations | Trial run of `asic/core_layout`, at commit 722ba2f, after extraction. All checks in `asic/check_signoff.py` pass. Broken rules are from the first routing run, before antenna repair. The paths to spare include input and output allowances for the memories. **Will change** |
 | 31 | Commands | `README.md`; `Makefile`; Ubuntu 24.04 |
 | 32 | Three things open | Milestones M3 and M8 in `docs/SPEC.md`. **Will change** |
 
