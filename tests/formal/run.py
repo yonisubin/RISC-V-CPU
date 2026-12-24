@@ -42,7 +42,6 @@ BUGS = [
      "pc <= redirect ? target : pc4 + {31'd0, pc[4]} * 4", "pc_fwd_ch0"),
     ("byte-io-allowed", "single", "tests/formal/wrapper_single.sv", " || (io && dmem_be != 4'b1111)",
      "", "insn_sb_ch0"),
-    # In modules the pipeline shares or instantiates, so they hold however core.sv is written.
     ("sra-as-srl", "core", "rtl/core/alu.sv", "op_i == ALU_SRA && a_i[31]", "1'b0", "insn_sra_ch0"),
     ("lost-write-x7", "core", "rtl/core/regfile.sv", "we_i && rd_addr_i != '0)",
      "we_i && rd_addr_i != '0 && rd_addr_i != 5'd7)", "reg_ch0"),
