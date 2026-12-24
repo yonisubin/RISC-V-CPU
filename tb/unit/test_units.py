@@ -1,37 +1,68 @@
 """Builds and runs each block's cocotb tests. Run with `make unit`."""
 
-import os
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
 from cocotb_tools.runner import get_runner
 
 ROOT = Path(__file__).resolve().parents[2]
+PKG = "rtl/core/rv_pkg.sv"
 
-# name: (sources, parameters)
+
+@dataclass
+class Unit:
+    top: str
+    sources: list[str]
+    module: str = ""  # test module, test_<top> unless given
+    parameters: dict = field(default_factory=dict)
+    env: dict = field(default_factory=dict)
+
+
+def regfile(bypass: int) -> Unit:
+    return Unit(
+        "regfile",
+        ["rtl/core/regfile.sv"],
+        parameters={"BYPASS": f"1'b{bypass}"},
+        env={"REGFILE_BYPASS": str(bypass)},
+    )
+
+
 UNITS = {
-    "counter": (["asic/smoke/counter.sv"], {"WIDTH": 8}),
-    "sram_wrap": (["rtl/soc/sram_wrap.sv"], {"WORDS": 256}),
+    "counter": Unit("counter", ["asic/smoke/counter.sv"], parameters={"WIDTH": 8}),
+    "sram_wrap": Unit("sram_wrap", ["rtl/soc/sram_wrap.sv"], parameters={"WORDS": 256}),
+    "alu": Unit("alu", [PKG, "rtl/core/alu.sv"]),
+    "branch": Unit("branch", ["rtl/core/branch.sv"]),
+    "decoder": Unit(
+        "decoder_tb",
+        [PKG, "rtl/core/decoder.sv", "rtl/core/immgen.sv", "tb/unit/decoder_tb.sv"],
+        module="test_decoder",
+    ),
+    "regfile": regfile(bypass=1),
+    "regfile_no_bypass": regfile(bypass=0),
+    "store_align": Unit("store_align", ["rtl/core/store_align.sv"]),
+    "load_align": Unit("load_align", ["rtl/core/load_align.sv"]),
 }
 
 
 @pytest.mark.parametrize("name", UNITS)
 def test_unit(name):
-    sources, parameters = UNITS[name]
+    unit = UNITS[name]
     build_dir = ROOT / "build" / "unit" / name
-    runner = get_runner(os.environ.get("SIM", "verilator"))
+    runner = get_runner("verilator")
     runner.build(
-        sources=[ROOT / s for s in sources],
-        hdl_toplevel=name,
-        parameters=parameters,
+        sources=[ROOT / s for s in unit.sources],
+        hdl_toplevel=unit.top,
+        parameters=unit.parameters,
         build_dir=build_dir,
         build_args=["-Wall", "--assert"],
         always=True,
     )
     runner.test(
-        hdl_toplevel=name,
-        test_module=f"test_{name}",
+        hdl_toplevel=unit.top,
+        test_module=unit.module or f"test_{unit.top}",
         test_dir=Path(__file__).parent,
         build_dir=build_dir,
+        extra_env=unit.env,
         results_xml=build_dir / "results.xml",
     )
