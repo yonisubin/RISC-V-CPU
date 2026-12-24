@@ -3,7 +3,7 @@
 | Directory | Contents |
 | --- | --- |
 | `smoke/` | Counter that proves the flow |
-| `core/` | Core alone, without memories (`config.yaml`) |
+| `core_layout/` | Core alone, without memories (`config.yaml`) |
 | `chip/` | Full chip: SoC, 16 SRAM macros, pad ring, seal ring, fill (`config.yaml`) |
 | `placeholder/` | Stand-in logic for the `placeholder.yaml` trial runs; not a processor |
 | `tests/` | Proves `rtl/tech/sram_wrap.sv` equal to the behavioural model |

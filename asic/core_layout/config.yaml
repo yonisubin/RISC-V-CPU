@@ -1,5 +1,5 @@
 # Core alone, without memories, at 50 MHz.
-#   librelane --manual-pdk --pdk-root $RV_TOOLS/pdk --pdk ihp-sg13g2 asic/core/config.yaml
+#   librelane --manual-pdk --pdk-root $RV_TOOLS/pdk --pdk ihp-sg13g2 asic/core_layout/config.yaml
 meta:
   version: 3
   flow: Classic
