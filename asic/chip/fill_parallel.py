@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Runs IHP's Magic fill script with its slow first stage in parallel.
 
+It also takes out fill shapes that are too narrow. IHP's rules for Magic mean to
+drop squares that something has cut, but only drop those that lost more than 10 nm.
+
 With -dist, that script fills the tiles of the chip in parallel, but first cuts
 them out of the layout one after another. On this chip that alone would take
 about 45 minutes. The tiles do not depend on each other, so here several Magic
@@ -16,6 +19,9 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+import klayout.db as kdb
+from check_fill import LAYERS, narrow_fill
 
 LOOP = "    for {set x 0} {$x < $xtiles} {incr x} {\n"
 # The first process to create the file gets the tile.
@@ -48,6 +54,30 @@ def cut_tiles(command: list[str]) -> int:
     return 0
 
 
+def drop_narrow(path: str) -> None:
+    """Removes the fill shapes below the minimum width of their layer."""
+    layout = kdb.Layout()
+    layout.read(path)
+    dropped = 0
+    for cell in layout.each_cell():
+        for name, number in LAYERS.items():
+            index = layout.find_layer(number, 22)
+            if index is None or cell.shapes(index).is_empty():
+                continue
+            shapes = kdb.Region(cell.shapes(index))
+            narrow = narrow_fill(shapes, name, layout.dbu)
+            if narrow.is_empty():
+                continue
+            for polygon in narrow.each():
+                print(f"{cell.name}: dropped {name} fill at {polygon.bbox()}")
+            dropped += narrow.count()
+            cell.shapes(index).clear()
+            cell.shapes(index).insert(shapes.merged() - narrow)
+    if dropped:
+        layout.write(path)
+    print(f"{dropped} fill shapes were too narrow")
+
+
 def main() -> int:
     magic = os.environ.get("FILL_REAL_MAGIC")
     if magic:  # called in place of magic
@@ -67,7 +97,10 @@ def main() -> int:
         }
         script = ihp / "libs.tech/magic/generate_fill.py"
         command = [sys.executable, str(script), *sys.argv[1:]]
-        return subprocess.run(command, env=environment).returncode
+        code = subprocess.run(command, env=environment).returncode
+    if code == 0:
+        drop_narrow(sys.argv[2])
+    return code
 
 
 if __name__ == "__main__":

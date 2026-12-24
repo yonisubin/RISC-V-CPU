@@ -2,7 +2,8 @@
 """Checks that Magic's metal fill covers the whole chip.
 
 The fill script reports success even if tiles are empty or missing. This fails
-if a tile is absent, or if a full-size tile has no fill on one of the layers.
+if a tile is absent, or if a full-size tile has no fill on one of the layers. It
+also fails if a fill shape is narrower than its layer allows.
 
 It also takes the seal ring and the fill out again. What remains must equal the
 layout from before those two steps, so neither changed anything else.
@@ -26,6 +27,19 @@ LAYERS = {
     "Activ": 1, "GatPoly": 5, "Metal1": 8, "Metal2": 10, "Metal3": 30,
     "Metal4": 50, "Metal5": 67, "TopMetal1": 126, "TopMetal2": 134,
 }  # fmt: skip
+# Minimum width of the fill in um: AFil.a1, GFil.b, M1Fil.a1 to M5Fil.a1, TM1Fil.a
+# and TM2Fil.a in sg13g2_maximal.drc.
+MIN_WIDTH = {
+    "Activ": 1.0, "GatPoly": 0.7, "Metal1": 1.0, "Metal2": 1.0, "Metal3": 1.0,
+    "Metal4": 1.0, "Metal5": 1.0, "TopMetal1": 5.0, "TopMetal2": 5.0,
+}  # fmt: skip
+
+
+def narrow_fill(shapes: kdb.Region, name: str, dbu: float) -> kdb.Region:
+    """The merged fill shapes that are too narrow somewhere."""
+    merged = shapes.merged()
+    errors = merged.width_check(round(MIN_WIDTH[name] / dbu))
+    return merged.interacting(errors.polygons())
 
 
 def layers_of(layout, cell) -> set:
@@ -117,6 +131,8 @@ def main(path: str, unfilled: str, record: str = "", top_name: str = "chip") -> 
             region = kdb.Region()
             if index is not None:
                 region = kdb.Region(cell.begin_shapes_rec(index)).merged()
+            for polygon in narrow_fill(region, name, layout.dbu).each():
+                bad.append(f"{name} fill is too narrow at {polygon.bbox()}")
             share = 100 * region.area() * layout.dbu**2 / (width * height)
             shares.append(share)
             if share == 0 and min(width, height) > TILE / 4:
