@@ -1,0 +1,31 @@
+# Design decisions
+
+Why the design is the way it is. The specification says *what*; this says *why*.
+
+| # | Decision | Reason |
+| --- | --- | --- |
+| 1 | Target a chip layout instead of an FPGA | Project goal: ready for a real IC, with open-source tools only. |
+| 2 | IHP SG13G2 process | Of the open PDKs compared, it has the most suitable SRAM: a byte-writable 2048×32 macro (417 × 627 µm). 128 KiB takes 16 of them; GF180's largest macro is 512×8 and would take 256. |
+| 3 | 50 MHz, no 100 MHz stretch goal | The SRAM macro alone takes about 9 ns from clock to data at the slow corner. |
+| 4 | Boot ROM at `0x0001_0000`, UART bootloader in v1 | SRAM contents are random at power-up, so a chip cannot start from RAM. |
+| 5 | Active-low reset, asynchronous assert, synchronous release | SG13G2 flip-flops have an asynchronous active-low reset pin, and the chip resets even before the clock runs. |
+| 6 | Instruction RAM reachable from the data port | The bootloader and FENCE.I are useless without stores to it. It has one port, so fetch stalls for that cycle. |
+| 7 | Same byte-writable macro for both RAMs | The larger 8192×32 macro saves about 10% area but has no byte enables, so SB and SH to instruction RAM would not work. |
+| 8 | Memory exceptions detected by the end of EX | RAM stores launch from EX; anything later could let a store commit after an older instruction has trapped. |
+| 9 | M-mode only, no provision for an RTOS or Linux | Goal is learning and bare-metal C. |
+| 10 | ACT4 instead of RISCOF | RISCOF is deprecated upstream. |
+| 11 | Own random program generator instead of `riscv-dv` | `riscv-dv` needs a UVM-capable simulator. |
+| 12 | Formal verification required, not optional | A bug in silicon cannot be patched. |
+
+## Flow notes
+
+- **Pin spacing.** Clock nets are routed with extra spacing. With LibreLane's
+  default pin pitch, a signal pin next to the clock pin is a violation the
+  router cannot fix, and it iterates without converging. Set
+  `IO_PIN_MIN_DISTANCE` for every block hardened with automatic pin placement.
+- **KLayout.** The PyPI package is only the library. The PDK's DRC deck needs
+  the application, which `tools/setup.sh` installs from klayout.org.
+- **Sign-off.** LibreLane can skip a check with only a warning, so
+  `asic/check_signoff.py` treats a missing result as a failure.
+- **`timing__setup_r2r__ws` = `inf`** does not mean paths are untimed. It is
+  reported when the worst path into every flip-flop starts at an input pin.

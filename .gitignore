@@ -1,0 +1,6 @@
+build/
+runs/
+__pycache__/
+.pytest_cache/
+*.vcd
+*.fst
