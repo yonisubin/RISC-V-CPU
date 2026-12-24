@@ -14,7 +14,7 @@ HARNESS := tb/sim/sim_main.cpp tb/sim/elf_loader.h
 SIM     := $(BUILD)/sim/Vtb_top
 SIM_REF := $(BUILD)/sim-ref/Vtb_top
 
-.PHONY: all lint unit sim smoke isa traps interrupts lockstep mutate soc test gds-smoke clean
+.PHONY: all lint unit sim smoke isa traps interrupts lockstep mutate soc synth test gds-smoke clean
 all: lint test
 
 lint:
@@ -89,7 +89,13 @@ gds-smoke:
 	  --run-tag smoke --overwrite asic/smoke/config.yaml
 	python3 asic/check_signoff.py asic/smoke/runs/smoke
 
+# Core area and timing before layout; fails if setup is not met at 50 MHz
+synth:
+	librelane --manual-pdk --pdk-root $(RV_TOOLS)/pdk --pdk ihp-sg13g2 \
+	  --run-tag synth --overwrite --to OpenROAD.STAPrePNR asic/core/config.yaml
+	python3 asic/report_synth.py asic/core/runs/synth
+
 clean:
-	rm -rf $(BUILD) asic/smoke/runs
+	rm -rf $(BUILD) asic/smoke/runs asic/core/runs
 
 include sw/sw.mk
