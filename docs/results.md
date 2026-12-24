@@ -91,6 +91,15 @@ number does not say:
 - External interrupts come from a register that only the testbench has.
 - Versions: riscv-arch-test c7ca1b7, Sail 0.17.1, GCC 15.2.0.
 
+### Repeated on the final chip RTL
+
+The multiplier and the memory address path changed after the first layout trials.
+On the result (commit 369bcac) lint, unit, instruction, trap, interrupt and SoC tests
+pass again, and so does ACT4 with 105 of 105. New is `make memory`: both sides of every
+memory boundary, forwarded addresses, multiplies in a row and data read from the ROM.
+All 49 planted bugs were caught, and so was a 50th added later, which breaks reads from
+the ROM. The random programs and benchmarks below are from this version too.
+
 ## M6: SoC
 
 `make soc`: 4 of 4 pass. The SoC starts from the boot ROM with random RAM contents,
@@ -100,9 +109,9 @@ bus and that the ROM matches its source.
 
 ## Core synthesis
 
-`make synth`, IHP SG13G2, 50 MHz, before layout: 22,110 cells and 0.333 mm² of
-cell area (commit 80581f1, before the three-cycle multiplier). Setup slack at the
-slow corner is 8.3 ns overall and 11.1 ns between registers.
+`make synth`, IHP SG13G2, 50 MHz, before layout: 22,025 cells and 0.333 mm² of
+cell area (final chip RTL, commit 369bcac). Setup slack at the slow corner is 8.3 ns
+overall and 13.0 ns between registers.
 
 These figures are optimistic: there are no wire delays, and the port delays that
 stand for the SRAMs and the address decode are estimates (`asic/core/core.sdc`).
@@ -115,13 +124,13 @@ Simulated at 50 MHz from on-chip RAM, compiled with GCC 13.2.0.
 
 | Benchmark | Score | Flags |
 | --- | --- | --- |
-| CoreMark 1.0, performance run | **2.80 CoreMark/MHz** (140.1 iterations/s, 12.8 s, CPI 1.27) | `-O3 -funroll-loops -march=rv32im_zicsr_zifencei` |
-| Dhrystone 2.2 | **1.33 DMIPS/MHz** (428 cycles per run, 2.6 s, CPI 1.31) | `-O2 -fno-inline` |
+| CoreMark 1.0, performance run | **2.73 CoreMark/MHz** (136.5 iterations/s, 13.2 s, CPI 1.31) | `-O3 -funroll-loops -march=rv32im_zicsr_zifencei` |
+| Dhrystone 2.2 | **1.33 DMIPS/MHz** (429 cycles per run, 2.6 s, CPI 1.31) | `-O2 -fno-inline` |
 
 - Both CoreMark runs (1800 iterations with the performance and the validation
   seeds) last over 10 s and report correct operation, as a valid score requires.
-- **To be repeated:** measured on the RTL of commit 14ed80d, whose multiply took one
-  cycle less than it does now.
+- Measured on the final chip RTL (commit 369bcac). CoreMark was 2.80 when a multiply
+  took two cycles instead of three.
 - To repeat: `make run-coremark COREMARK_ITERATIONS=1800`, the same with
   `COREMARK_RUN=VALIDATION`, and `make run-dhrystone DHRY_RUNS=300000`.
 
@@ -129,8 +138,8 @@ Simulated at 50 MHz from on-chip RAM, compiled with GCC 13.2.0.
 
 | Check | Result |
 | --- | --- |
-| Random programs against Spike | 268 programs, 10,056,873 instructions, 146,349 interrupts, no mismatches (seeds from 100000) |
+| Random programs against Spike | 268 programs, 10,041,336 instructions, 147,176 interrupts, no mismatches (final chip RTL, seeds from 2000000) |
 | Hazard coverage | 72 of 72 cases seen at least 10 times in 1.0 million instructions |
-| CPI | 1.90 on these programs, which are full of hazards, divides and wait states; 1.27 on CoreMark |
+| CPI | 1.91 on these programs, which are full of hazards, divides and wait states; 1.31 on CoreMark |
 
 **Open:** formal checks, which the M3 gate also needs.

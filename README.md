@@ -13,8 +13,8 @@ progress; see the [milestones](docs/SPEC.md#milestones).
 | Instruction set | RV32IM, Zicsr, Zifencei; machine mode |
 | Pipeline | 5 stages, in order, full forwarding, static branch prediction |
 | Memory and peripherals | 64 KiB + 64 KiB RAM, boot ROM, timer, UART, GPIO |
-| CoreMark | 2.80 CoreMark/MHz (before the multiplier became one cycle slower) |
-| Dhrystone | 1.33 DMIPS/MHz (the same) |
+| CoreMark | 2.73 CoreMark/MHz |
+| Dhrystone | 1.33 DMIPS/MHz |
 | Checked against | Spike, over 10 million random instructions with interrupts; the ACT4 certification tests |
 
 Everything measured, with its limits, is in the [results](docs/results.md).
