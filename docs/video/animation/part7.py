@@ -44,7 +44,7 @@ class S32(Narrated):
     number, repo = 32, "docs/SPEC.md, docs/results.md"
 
     def construct(self):
-        names = [("First came the specification", "specification", CPU), ("a counter that proved", "counter", CLK), ("Then a simple processor", "one step", CPU), ("Then the pipeline", "pipeline", BNE), ("Interruptions", "interruptions", HI), ("multiplication and", "multiply, divide", HI), ("Then the memories", "memories, devices", MEM), ("the boot program", "boot program", CLK), ("it said hello world", "hello world", GOOD), ("Then the speed tests", "speed tests", GOOD), ("the certification tests", "certification", GOOD), ("ten million", "10 million random", GOOD), ("the mathematical check", "every input", GOOD), ("And then the layout", "layout", CPU)]
+        names = [("First came the specification", "specification", CPU), ("a counter that proved", "counter", CLK), ("Then a simple processor", "one step", CPU), ("Then the pipeline", "pipeline", BNE), ("Interruptions", "interruptions", HI), ("multiplication and", "multiply, divide", HI), ("Then the memories", "memories, devices", MEM), ("the boot program", "boot program", CLK), ("it said hello world", "hello world", GOOD), ("Then the speed tests", "speed tests", GOOD), ("the certification tests", "certification", GOOD), ("ten million", "10 million random", GOOD), ("the mathematical check", "mathematical check", GOOD), ("And then the layout", "layout", CPU)]
         g = VGroup(*[block(n, 2.6, 0.85, c, 24) for _, n, c in names]).arrange_in_grid(4, 4, buff=(0.55, 0.65)).shift(UP * 0.2)
         g[12:].shift(RIGHT * (g[8].get_x() - g[12].get_x()))
         for i, (w, _, _) in enumerate(names):
