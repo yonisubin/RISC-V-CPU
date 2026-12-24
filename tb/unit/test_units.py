@@ -42,6 +42,9 @@ UNITS = {
     "regfile_no_bypass": regfile(bypass=0),
     "store_align": Unit("store_align", ["rtl/core/store_align.sv"]),
     "load_align": Unit("load_align", ["rtl/core/load_align.sv"]),
+    "mul": Unit("mul", ["rtl/core/mul.sv"]),
+    "div": Unit("div", ["rtl/core/div.sv"]),
+    "csr": Unit("csr", ["rtl/core/csr.sv"]),
 }
 
 
