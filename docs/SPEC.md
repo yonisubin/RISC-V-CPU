@@ -33,7 +33,7 @@ The core implements 57 instructions: 37 user-level RV32I instructions, 6 system 
 | Jumps | JAL, JALR | JAL target computed in ID |
 | Loads | LB, LH, LW, LBU, LHU | 1-cycle synchronous SRAM |
 | Stores | SB, SH, SW | Byte-enable write |
-| Multiply (M) | MUL, MULH, MULHSU, MULHU | 2 cycles, built from logic cells |
+| Multiply (M) | MUL, MULH, MULHSU, MULHU | 3 cycles, built from logic cells |
 | Divide (M) | DIV, DIVU, REM, REMU | Iterative, 33 cycles, stalls the pipeline |
 | CSR (Zicsr) | CSRRW, CSRRS, CSRRC + immediate forms | Executed in EX, serializing |
 | System | ECALL, EBREAK, MRET, WFI, FENCE, FENCE.I | FENCE = no-op; FENCE.I flushes the fetch path |
@@ -83,7 +83,7 @@ Forwarding feeds EX from EX/MEM and MEM/WB. The hazard unit stalls IF and ID for
 | Data access to instruction RAM | Data port wins; fetch stalls | 1 cycle |
 | JAL | Target computed in ID | 1 cycle |
 | JALR | Target computed in EX | 2 cycles |
-| MUL | First cycle stores the forwarded operands, second multiplies | 1 cycle |
+| MUL | First cycle stores the forwarded operands, second adds up the partial products, third propagates the carries | 2 cycles |
 | DIV / REM | Stall until the iterative divider finishes | 32 cycles |
 | CSR write, MRET, trap | Flush younger instructions, redirect PC | 2–3 cycles |
 
