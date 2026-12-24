@@ -626,4 +626,18 @@ class S30(Narrated):
         self.play(FadeIn(nums[0]), run_time=0.4)
         self.cue("vias")
         self.play(FadeIn(nums[1]), run_time=0.4)
+
+        self.cue("And is it fast enough")
+        self.clear_all(0.4)
+        r = ruler(9.6).shift(DOWN * 1.4)
+        self.play(FadeIn(r), FadeIn(T("the slowest path, with real wires", 32).to_edge(UP, buff=0.8)), run_time=0.6)
+        for i, (phrase, spare, name, color) in enumerate((("In a cold chip", 6.82, "cold", CPU), ("In a normal one", 5.85, "normal", GOOD), ("the worst case", 0.56, "hot, low voltage", CLK))):
+            self.cue(phrase)
+            b = bar(r, 0, 20 - spare, name, color, 2 - i)
+            self.play(GrowFromEdge(b[0], LEFT), FadeIn(b[1:]), run_time=0.8)
+            if i == 0:
+                self.add(T("to spare", 25, DIM).move_to([r.at(20)[0] + 0.85, b[0].get_y() + 0.6, 0]))
+            self.play(FadeIn(T(f"{spare:.1f} ns" if spare > 1 else f"{spare} ns", 28, color).move_to([r.at(20)[0] + 0.85, b[0].get_y(), 0])), run_time=0.3)
+        self.cue("it's enough")
+        self.play(FadeIn(T("in time for every tick", 36, GOOD).to_edge(DOWN, buff=0.75)), run_time=0.5)
         self.finish()

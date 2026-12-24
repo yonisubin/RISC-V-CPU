@@ -43,6 +43,9 @@ def key(source, name, draft):
     shared = re.sub(r"^class (S\d\d|Part\d)\(.*?(?=^class |^def |\Z)", "", text, flags=re.M | re.S)
     for part in (own, shared, (HERE / "kit.py").read_text(), (HERE / "counter.json").read_text() if "6" in source else ""):
         h.update(part.encode())
+    if name == "S30":
+        for picture in sorted((HERE / "core").glob("*.png")):
+            h.update(picture.read_bytes())
     if name[0] == "S":
         h.update(narration(name, "json").read_bytes())
     return h.hexdigest()[:16]

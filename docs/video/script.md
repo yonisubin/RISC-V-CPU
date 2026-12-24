@@ -891,12 +891,17 @@ Then come the wires. The first try broke more than thirteen thousand rules. The 
 The fourth broke a hundred and thirty-eight, and the fifth, none. One point three metres of wire, and a hundred and
 seventy-eight thousand vias, on a chip smaller than a grain of rice.
 
+And is it fast enough? This time, the delays come from the real wires, with an allowance for the memories. In a cold chip, there are
+almost seven nanoseconds to spare. In a normal one, almost six. And in the worst case, a hot chip on a low voltage, a little over half
+a nanosecond. That's not much, but it's enough: every value arrives before the next tick.
+
 **Picture**
 
 - The real layout, drawn from the finished run. Outline first, then every cell in grey.
 - Registers, pipeline, interruptions and multiplication light up one by one, each in its colour.
 - The clock tree in orange, then the delays in yellow.
 - All the wires. Beside them a bar chart of broken rules after each try: `13,595`, `8,575`, `8,348`, `138`, `0`.
+- One tick as a ruler, with a bar for each condition: `6.8`, `5.8` and `0.56 ns to spare`.
 
 # Part 7: Your turn
 
@@ -984,7 +989,7 @@ Check these again before recording. **Will change** marks figures that depend on
 | 27 | The router that never finished | `docs/decisions.md`, Flow notes |
 | 28 | 8.6 ns; the four-part multiplier; the address adder | Decisions 20 and 21 |
 | 26 | Processor: 328 clock buffers | Trial layout of the core alone at commit 722ba2f, with `asic/core_layout/` from the same branch. **Will change** |
-| 30 | 0.80 × 0.82 mm, 25,612 cells, 328 clock buffers, 2,075 delays; broken rules 13,595, 8,575, 8,348, 138, 0; 1.35 m of wire, 177,953 vias | Trial run of `asic/core_layout`, before antenna repair. The final timing is still to come. **Will change** |
+| 30 | 0.80 × 0.82 mm, 25,638 cells, 328 clock buffers, 2,075 delays; broken rules 13,595, 8,575, 8,348, 138, 0; 1.35 m of wire, 178,107 vias; 6.82, 5.85 and 0.56 ns to spare; no hold violations | Trial run of `asic/core_layout`, at commit 722ba2f, after extraction. Broken rules are from the first routing run, before antenna repair. The paths to spare include input and output allowances for the memories. **Will change** |
 | 31 | Commands | `README.md`; `Makefile`; Ubuntu 24.04 |
 | 32 | Three things open | Milestones M3 and M8 in `docs/SPEC.md`. **Will change** |
 
