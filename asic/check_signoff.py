@@ -17,10 +17,18 @@ import re
 import sys
 from pathlib import Path
 
+from magic_done import unfinished
+
 # Only the chip flow adds metal fill, so only there do these mean anything.
 CHIP_MUST_BE_ZERO = {
     "Density": "klayout__density_error__count",
     "KLayout antenna": "klayout__antenna_error__count",
+}
+
+# LibreLane does not notice when Magic is killed; see magic_done.py.
+MAGIC_STEPS = {
+    "Magic DRC": "magic-drc",
+    "Illegal overlaps": "magic-spiceextraction",
 }
 
 CORNERS = ["nom_fast_1p32V_m40C", "nom_typ_1p20V_25C", "nom_slow_1p08V_125C"]
@@ -230,6 +238,19 @@ def layout_problems(run_dir: Path, metrics: dict) -> dict[str, tuple[object, boo
     return results
 
 
+def magic_problems(run_dir: Path, name: str, key: str, metrics: dict) -> list[str]:
+    """Did the last Magic step of this name end, and is the metric from it?"""
+    steps = sorted(run_dir.glob(f"*-{name}"), key=lambda p: int(p.name.split("-")[0]))
+    if not steps:
+        return [f"no folder of {name}"]
+    problems = unfinished(steps[-1])
+    if not problems:
+        state = json.loads((steps[-1] / "state_out.json").read_text())
+        if state["metrics"][key] != metrics.get(key):
+            problems.append(f"{name}: the metric is not from this step")
+    return problems
+
+
 def reduced_magic_drc(run_dir: Path) -> tuple[object, bool]:
     """Magic's DRC with the SRAMs as outlines, on the final GDS."""
     try:
@@ -240,6 +261,8 @@ def reduced_magic_drc(run_dir: Path) -> tuple[object, bool]:
         check = checks["reduced_magic_drc"]
         if check["gds"] != digest:
             return "other GDS", False
+        if unfinished(run_dir / "magic-drc-reduced"):
+            return "Magic did not finish", False
         return check["errors"], check["errors"] == 0
     except (OSError, ValueError, KeyError):
         return None, False
@@ -269,6 +292,13 @@ def main(run_dir: str, reduced_magic: bool = False) -> int:
     for name, key in checks.items():
         value = metrics.get(key)
         ok = value == 0
+        if name in MAGIC_STEPS and value is not None:
+            problems = magic_problems(Path(run_dir), MAGIC_STEPS[name], key, metrics)
+            for problem in problems:
+                print(f"      {problem}")
+            if problems:
+                report(name, f"{value}, but Magic did not finish", False)
+                continue
         if name == "Magic DRC" and value is None and reduced_magic:
             value, ok = reduced_magic_drc(Path(run_dir))
             if ok:

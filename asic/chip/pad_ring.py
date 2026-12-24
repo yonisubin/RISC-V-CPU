@@ -27,6 +27,9 @@ from pathlib import Path
 
 import klayout.db as kdb
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from magic_done import unfinished  # noqa: E402
+
 TOP = "chip"
 RING = re.compile(r"IOPad|Filler\d|Corner|bondpad")
 # Magic's names for the metals and for the vias above them, with the GDS layers.
@@ -121,6 +124,8 @@ def overlaps(step: Path) -> list[tuple[tuple[str, str], list[float]]]:
         match = OVERLAP.search(message)
         if match:
             found.append((match.groups(), [float(v) * scale for v in box.split()[1:5]]))
+    if problems := unfinished(step):
+        sys.exit(f"FAIL: {problems}")
     metrics = json.loads((step / "state_out.json").read_text())["metrics"]
     if metrics["magic__illegal_overlap__count"] != len(found):
         sys.exit(f"FAIL: {step}: overlaps counted and listed differ")

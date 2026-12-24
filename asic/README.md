@@ -118,6 +118,28 @@ not finished, and says so in its result. The reduced run does not check:
 KLayout's DRC checks both, with IHP's full rule deck. The full Magic run should
 finish, without violations, before a tape-out.
 
+LibreLane exits with 0 and may count 0 violations even when Magic is killed
+halfway. `magic_done.py` therefore accepts a Magic DRC or extraction only if Magic
+wrote its last message, and if its log, its report and the metric give the same
+number. All scripts here that use such a result apply it.
+
+## Recommended rules
+
+IHP marks some rules with an R: they are recommended, not required.
+`chip/klayout_drc.py` runs KLayout with `no_recommended`, so it does not check
+them. Magic's `drc(full)` checks four of them: TM2.bR, Pad.aR, Pad.bR and Pad.kR.
+
+The layout breaks TM2.bR. The rule asks for 5 um between TopMetal2 lines if one is
+wider than 5 um and they run side by side for more than 50 um. The VDD and VSS
+straps are 6 um wide and 2 um apart, in 23 places. The required spacing of 2 um is
+met. KLayout's version of this rule, when switched on, does not report these
+places.
+
+`chip/trim_straps.py` removes this violation in the routed database, without
+placement or routing: straps of 5 um with a gap of 4 um. It is not part of the
+flow. After it, the flow goes on from `OpenROAD.CheckAntennas-1`, and every check
+on the layout has to run again.
+
 ## Checks on the pads' real layout
 
 LVS sees the pads only as outlines from their LEF files. This has two effects.
