@@ -47,6 +47,7 @@ arguments also installs the chip layout tools and the process design kit.
 | `make act4` | Architecture certification tests; run `tests/act4/setup.sh` first |
 | `make run-coremark run-dhrystone` | Benchmarks; see `sw/sw.mk` for full-length runs |
 | `make synth` | Core area and timing before layout (needs `tools/setup.sh asic`) |
+| `make formal` | Proves instructions and hazards for every input, up to a limited number of cycles; run `tools/setup.sh formal` first |
 | `make gate` | Runs the synthesised gates instead of the source code (needs `tools/setup.sh sim asic`) |
 | `make gds-smoke` | Takes a small counter to a checked GDSII layout |
 

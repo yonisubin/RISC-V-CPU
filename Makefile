@@ -121,3 +121,4 @@ clean:
 	rm -rf $(BUILD) asic/smoke/runs asic/core/runs
 
 include sw/sw.mk
+include tests/formal/formal.mk

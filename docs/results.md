@@ -142,4 +142,24 @@ Simulated at 50 MHz from on-chip RAM, compiled with GCC 13.2.0.
 | Hazard coverage | 72 of 72 cases seen at least 10 times in 1.0 million instructions |
 | CPI | 1.91 on these programs, which are full of hazards, divides and wait states; 1.31 on CoreMark |
 
-**Open:** formal checks, which the M3 gate also needs.
+### Formal checks
+
+`make formal` on the final chip RTL (commit 369bcac): 62 of 62 checks pass. Each one
+holds for every program and input, but only up to a number of cycles after reset:
+
+| Checks | Depth in cycles |
+| --- | --- |
+| Hang, reachability | 20 |
+| Liveness | 28 |
+| All others | 14 |
+
+9 of 9 bugs injected into the core were found, and all 45 RV32IM instructions can be
+reached where the checks look at them (`make formal-cover`). Not covered:
+
+- the arithmetic of the multiplier and the divider, which are replaced by simpler
+  stand-ins; the unit tests and random programs check it
+- trap causes, `mtval`, `mepc`, interrupt priority and the counters
+- whether the memory ignores requests outside its range; `make memory` and the random
+  programs check that
+
+**Open:** the M3 gate asks for depth 20 in every check. That run is still going.

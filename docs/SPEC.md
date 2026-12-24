@@ -182,6 +182,7 @@ Version 1 keeps the SoC to the smallest set that can boot a program, print over 
 | CLINT | 64-bit `mtime` at a 1 MHz tick divided from the clock, 64-bit `mtimecmp`, `msip` bit. Drives MTIP and MSIP. |
 | UART | 8N1, 115200 baud default, divisor register, TX/RX data + status, 16-byte RX FIFO, RX interrupt into MEIP |
 | GPIO | 32-bit output, input and output-enable registers; inputs synchronised; bits 0–15 are bonded out as bidirectional pads, the rest read as 0 |
+| Pads | 20 signal pads: clock, reset, UART RX, UART TX and 16 GPIO. Outputs use 30 mA drivers. UART TX uses a bidirectional pad that is always an output, which keeps the pad ring within the antenna limits. |
 | Boot | A small boot ROM built from logic cells. It receives a program over UART into instruction RAM and jumps to `0x0000_0000`. |
 | Reset | Active-low pad; asserts asynchronously, releases through a 2-flop synchroniser. No RTL `initial` blocks. |
 | Debug (v1) | Simulation only, not brought to pads: signature/tohost port and a retire trace port (PC, instruction, rd, value) for comparison against the reference model |
