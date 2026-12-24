@@ -1,0 +1,7 @@
+# REDUCED CHECK, not used by default. Gives Magic's DRC only the outline of the
+# SRAM, from IHP's LEF. Magic then checks neither the inside of the SRAMs nor the
+# spacing between the chip's wires and real shapes in the SRAM; KLayout's DRC
+# still does both. Use it on top of config.yaml, for Magic.DRC only.
+# chip/sram_outline.tcl made the file below.
+MAGIC_DRC_MAGLEFS:
+  - dir::sram_outline/RM_IHPSG13_1P_2048x32_c2_bm_bist.mag

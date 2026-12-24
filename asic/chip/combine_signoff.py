@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Joins sign-off steps that ran side by side into one result.
 
-  combine_signoff.py RUN OUT DRC_JSON FILL_JSON SUPPLY_JSON OVERLAP_STEP STEP...
+  combine_signoff.py RUN OUT DRC_JSON FILL_JSON SUPPLY_JSON OVERLAP STEP...
 
 RUN is the run that placed and routed the chip, up to and including post-route
 timing. Each STEP is the folder of a finished step that started from its fill
 insertion. DRC_JSON is the merged.json of klayout_drc.py, FILL_JSON and
-SUPPLY_JSON are the records of check_fill.py and check_supplies.py. OVERLAP_STEP
-is Magic.SpiceExtraction with MAGIC_EXT_USE_GDS, on the layout with or without
-fill. OUT can then be given to pad_slew.tcl and check_signoff.py.
+SUPPLY_JSON are the records of check_fill.py and check_supplies.py. OVERLAP is
+the folder of Magic.SpiceExtraction with MAGIC_EXT_USE_GDS, on the layout with or
+without fill, or the record of pad_ring.py. OUT can then be given to pad_slew.tcl and check_signoff.py.
 
 It fails if a step started from another layout, or if two steps disagree.
 """
@@ -102,17 +102,22 @@ def main(
     # Results on the real layout that LibreLane has no metric for. The check
     # script compares their GDS again.
     fill, supply, overlap = load(Path(fill)), load(Path(supply)), Path(overlap)
-    config = load(overlap / "config.json")
-    if config.get("MAGIC_EXT_USE_GDS") is not True:
-        problems.append(f"{overlap} did not read the GDS")
-    found = load(overlap / "state_out.json")["metrics"]
+    if overlap.is_dir():
+        if load(overlap / "config.json").get("MAGIC_EXT_USE_GDS") is not True:
+            problems.append(f"{overlap} did not read the GDS")
+        overlap = {
+            "method": "whole chip",
+            "gds": sha256(load(overlap / "state_in.json")["gds"]),
+            "errors": load(overlap / "state_out.json")["metrics"][
+                "magic__illegal_overlap__count"
+            ],
+        }
+    else:
+        overlap = load(overlap)
     checks = {
         "fill": fill,
         "supplies": supply,
-        "overlaps": {
-            "gds": sha256(load(overlap / "state_in.json")["gds"]),
-            "errors": found["magic__illegal_overlap__count"],
-        },
+        "overlaps": overlap,
     }
 
     for problem in problems:

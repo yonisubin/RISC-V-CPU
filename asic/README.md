@@ -44,12 +44,11 @@ Setup is decided by the slow corner, where all libraries agree.
 The synchronised reset to all other flip-flops is checked at every corner. Both
 statements about what the pads reach must be checked again after an RTL change.
 
-## Slew exception on four GPIO pads
+## Slew exception on two GPIO pads
 
-The slew check is not clean. `gen_gpio[2]`, `[4]`, `[12]` and `[14]` exceed the
-3.50 ns limit on `pad` at the slow corner, by about 0.04 ns before routing.
-`check_signoff.py` accepts exactly these four pins, at that corner, up to
-3.60 ns. It fails on any other pin and on any larger value.
+The slew check is not clean. `gen_gpio[2]` and `[4]` exceed the 3.50 ns limit on
+`pad` at the slow corner, by 0.008 ns on the routed chip. `check_signoff.py`
+accepts exactly these two pins, at that corner, up to 3.60 ns. It fails on any other pin and on any larger value.
 
 The violating value is the library's figure for switching the output off, when
 the pad stops driving the wire. It is not an edge that the pad drives. Measured
@@ -67,6 +66,14 @@ away. A buffer of twice the size there still gave 3.52 ns.
 The driven edges stay checked. The timing report shows only the slowest edge of
 each pin, so `chip/pad_slew.tcl` measures them separately after routing, and
 `check_signoff.py` fails without its result.
+
+## Buffers added after routing
+
+The wires extracted from the routed chip were longer than the estimate before
+routing. Weak drivers on wires of up to 1.8 mm broke slew and capacitance limits
+inside the core. `chip/eco_routed.yaml` and `chip/eco_routed2.yaml` add buffers
+to the routed chip, and only the nets around them are routed again. The second
+file is needed because rerouting for the first moved two other nets over a limit.
 
 ## The one open pin
 
