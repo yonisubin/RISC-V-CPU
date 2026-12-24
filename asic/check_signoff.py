@@ -41,7 +41,7 @@ MUST_BE_ZERO = {
 # The only accepted violations, explained in asic/README.md: the edge for
 # switching these pads off, at the slow corner, up to this value in ns.
 SLEW_CORNER = "nom_slow_1p08V_125C"
-SLEW_EXCEPTIONS = {f"gen_gpio[{i}].u_pad/pad": 3.60 for i in (2, 4, 12, 14)}
+SLEW_EXCEPTIONS = {f"gen_gpio[{i}].u_pad/pad": 3.60 for i in (2, 4)}
 PAD_SLEW_LIMIT = 3.50
 
 # The one pin that is open on purpose: the input side of the output-only pad.
@@ -128,7 +128,7 @@ def open_pin_problems(run_dir: Path, metrics: dict) -> list[str]:
     return problems
 
 
-def layout_problems(run_dir: Path) -> dict[str, tuple[object, bool]]:
+def layout_problems(run_dir: Path, metrics: dict) -> dict[str, tuple[object, bool]]:
     """The checks on the chip's real layout, each tied to the final GDS."""
     names = {
         "fill": "Fill complete, nothing else changed",
@@ -158,6 +158,18 @@ def layout_problems(run_dir: Path) -> dict[str, tuple[object, bool]]:
             results[name] = ("other GDS", False)
         else:
             results[name] = (check["errors"], check["errors"] == 0)
+    # Either method will do. The one on the pad ring relies on where the overlaps
+    # on the outlines lie, so it must have seen the very ones counted by LVS.
+    method = checks.get("overlaps", {}).get("method")
+    value, ok = results[names["overlaps"]]
+    if method == "pad ring" and ok:
+        ok = checks["overlaps"].get("outline") == metrics.get(
+            "magic__illegal_overlap__count"
+        )
+        value = "0, pad ring above Metal5" if ok else "other outlines"
+    elif method != "whole chip" and ok:
+        value, ok = f"unknown method {method}", False
+    results[names["overlaps"]] = (value, ok)
     return results
 
 
@@ -205,7 +217,7 @@ def main(run_dir: str) -> int:
         report(name, value, ok)
 
     if is_chip(Path(run_dir)):
-        for name, (value, ok) in layout_problems(Path(run_dir)).items():
+        for name, (value, ok) in layout_problems(Path(run_dir), metrics).items():
             report(name, value, ok)
 
     for kind in ("setup", "hold"):
