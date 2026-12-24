@@ -174,7 +174,7 @@ def main():
     p.add_argument("--selftest", action="store_true", help="check that injected bugs are found")
     p.add_argument("--only", default="", metavar="REGEX", help="run matching checks only")
     p.add_argument("--jobs", type=int, default=os.cpu_count())
-    p.add_argument("--timeout", type=int, default=1800, help="seconds per check")
+    p.add_argument("--timeout", type=int, default=3600, help="seconds per check")
     p.add_argument("--solver", default="boolector")
     args = p.parse_args()
     if args.core == "single" and (args.isa != "rv32i" or args.csr):

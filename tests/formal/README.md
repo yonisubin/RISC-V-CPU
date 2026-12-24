@@ -29,6 +29,8 @@ assumed about them:
 
 - Bounded: the `.cfg` files give the depth in cycles. A pass is not a proof
   beyond it.
+- At depth 20, `bus_dmem` takes about 32 minutes and `reg` about 40. All the
+  others together take about 10 minutes with four jobs.
 - M runs with riscv-formal's replacement operations (`altops/`). They check
   operands, results, stalls and flushes around `mul` and `div`, with a much
   shorter division. The real multiplier and divider are not checked here.

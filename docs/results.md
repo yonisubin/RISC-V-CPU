@@ -149,9 +149,8 @@ holds for every program and input, but only up to a number of cycles after reset
 
 | Checks | Depth in cycles |
 | --- | --- |
-| Hang, reachability | 20 |
 | Liveness | 28 |
-| All others | 14 |
+| All others | 20 |
 
 9 of 9 bugs injected into the core were found, and all 45 RV32IM instructions can be
 reached where the checks look at them (`make formal-cover`). Not covered:
@@ -162,4 +161,5 @@ reached where the checks look at them (`make formal-cover`). Not covered:
 - whether the memory ignores requests outside its range; `make memory` and the random
   programs check that
 
-**Open:** the M3 gate asks for depth 20 in every check. That run is still going.
+The M3 gate, depth 20 in every check, is met. The checks ran in several
+batches, not in one `make formal`. The slowest were `bus_dmem` (1,891 s) and `reg` (2,388 s).
