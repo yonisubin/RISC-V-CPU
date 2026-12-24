@@ -20,6 +20,9 @@ Why the design is the way it is. The specification says *what*; this says *why*.
 | 14 | Reset every register in the register file | SG13G2 flip-flops all have a reset pin, so it costs little and makes simulation match the chip. |
 | 15 | Patch two addresses in Spike | Its boot ROM and UART sit where this design has RAM, and no option moves them. Changing our memory map to suit a simulator would be the wrong way round. |
 | 16 | The simulator keeps a shadow memory, changed only by retired stores | Comparing it with the real RAMs exposes stores from flushed or trapping instructions, which the retire trace cannot show. |
+| 17 | Peripheral registers accept word accesses only; smaller ones fault | Byte lanes in every register would cost logic that no driver needs. |
+| 18 | CSR instructions wait in EX until MEM and WB are empty | They then see an exact `minstret` and need no forwarding of their own. CSR access is rare, so up to two lost cycles do not matter. |
+| 19 | An interrupt is attached to the instruction in ID, never behind a CSR write or MRET still in EX | Clearing `mstatus.MIE` must take effect at once, or an interrupt could enter a critical section. |
 
 ## Flow notes
 

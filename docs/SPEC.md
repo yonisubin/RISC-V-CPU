@@ -105,7 +105,7 @@ The core has 32 general-purpose 32-bit registers, with x0 hardwired to zero. The
 | `mscratch` | 0x340 | Scratch for trap handlers | Full 32-bit R/W |
 | `mepc` | 0x341 | PC of trapping instruction | Bit 0 forced to 0 (bits \[1:0\] without C) |
 | `mcause` | 0x342 | Trap cause code | Interrupt bit + 31-bit code |
-| `mtval` | 0x343 | Bad address or instruction bits | Written on misaligned/illegal |
+| `mtval` | 0x343 | Trap value | Address for misaligned accesses, access faults and jumps; instruction bits for illegal; PC for EBREAK; otherwise 0 |
 | `mip` | 0x344 | Pending interrupts | MSIP, MTIP, MEIP (driven by SoC; writes are ignored) |
 | `mcycle` / `mcycleh` | 0xB00 / 0xB80 | 64-bit cycle counter | Always counting |
 | `minstret` / `minstreth` | 0xB02 / 0xB82 | 64-bit retired-instruction counter | Increments in WB |
@@ -226,7 +226,7 @@ Each step ends at a test gate, so a bug can't hide behind later complexity. Resu
 - [x] **M1 — Single-cycle RV32I in simulation.** Gate: unit tests and all applicable `rv32ui` tests pass in Verilator (`ma_data` expects misaligned accesses to work, so it does not apply).
 - [x] **M2 — 5-stage pipeline.** Gate: all applicable `rv32ui` tests still pass; lockstep diff against Spike is clean on 10^6 instructions.
 - [ ] **M3 — Hazards and forwarding hardened.** Gate: random programs are clean over 10^7 instructions; formal checks pass; CPI measured.
-- [ ] **M4 — Zicsr, traps and interrupts.** Gate: applicable `rv32mi` tests pass; interrupt tests work.
+- [x] **M4 — Zicsr, traps and interrupts.** Gate: applicable `rv32mi` tests pass; interrupt tests work.
 - [ ] **M5 — M extension.** Gate: `rv32um` passes; ACT4 is 100% for RV32IM + Zicsr + Zifencei.
 - [ ] **M6 — SoC.** Gate: the simulated chip boots from ROM, loads a program over UART and prints "hello world".
 - [ ] **M7 — Benchmarks.** Gate: CoreMark and Dhrystone run in simulation; scores recorded.

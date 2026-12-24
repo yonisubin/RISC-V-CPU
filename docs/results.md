@@ -56,3 +56,21 @@ This used one parasitic extraction corner (nominal), the PDK's default.
   programs never had a load directly before a backward branch, and the simulator
   compared memory one cycle too early after a trap. Both are fixed.
 - Not done yet: area and timing of the synthesised core.
+
+## M4 and M5: CSRs, traps, interrupts, multiply and divide
+
+| Check | Result |
+| --- | --- |
+| Lint and unit tests | Clean; 17 of 17 pass |
+| `rv32ui`, `rv32um`, `rv32mi` (stock environment) | 127 of 127 runs pass |
+| Trap cases | 56 of 56 |
+| Directed interrupt tests | Pass without and with random peripheral wait states (5 seeds) |
+| Random programs against Spike | 3.0 million instructions (seeds 9000 to 9079), no mismatches, 44,399 interrupts at random times |
+
+- Left out of `rv32mi`: `breakpoint` (needs debug trigger registers) and
+  `pmpaddr` (needs physical memory protection). Neither is in the spec.
+- Spike cannot match the time an interrupt arrives. A third of the random
+  programs therefore take interrupts in the core only, and must behave as if
+  none had happened.
+- **Open:** the M5 gate also asks for ACT4 at 100%, which has not been run.
+- **Open:** the new planted bugs have not been run yet.

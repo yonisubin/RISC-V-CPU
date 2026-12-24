@@ -4,7 +4,7 @@ A 32-bit RV32IM processor with a 5-stage pipeline and a small SoC around it,
 written in SystemVerilog and taken from RTL to a chip layout with open-source
 tools only. The target process is IHP SG13G2 (130 nm).
 
-**Status:** M2 is complete: the 5-stage RV32I pipeline runs in simulation and
+**Status:** the 5-stage RV32IM pipeline with traps and interrupts runs in simulation and
 matches the Spike reference model on millions of random instructions. See the
 milestones in the [specification](docs/SPEC.md#milestones).
 
