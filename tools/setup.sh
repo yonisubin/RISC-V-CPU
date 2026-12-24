@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Installs the toolchain at pinned versions. Safe to re-run.
+#
+#   tools/setup.sh [sim] [spike] [asic]     (default: all three)
+#
+# Target directory: $RV_TOOLS, default /opt/rv. Needs Ubuntu 24.04 or similar,
+# and Python 3.10 or newer.
+set -euo pipefail
+
+RV_TOOLS=${RV_TOOLS:-/opt/rv}
+VERILATOR=5.54.0
+COCOTB=2.1.0
+PYTEST=9.2.0
+LIBRELANE=3.1.0
+KLAYOUT=0.30.14
+KLAYOUT_SHA256=7a9ce3a5001894dc6a4bd61057b7cf8f95e76152e0e754d2c4cf7fa8bcc4ddf0
+SPIKE_REV=78cc59e5ef665e37cb397f14d32713a85f56bde3
+PDK_REV=e73adb4045731ddec21634146d536380057f6a26   # revision pinned by LibreLane
+
+SUDO=; [ "$(id -u)" = 0 ] || SUDO=sudo
+VENV=$RV_TOOLS/venv
+
+# fetch <url> <revision> <directory>: shallow checkout of one commit
+fetch() {
+  [ -d "$3/.git" ] || git init -q "$3"
+  git -C "$3" fetch -q --depth 1 --filter=blob:none "$1" "$2"
+  git -C "$3" checkout -q FETCH_HEAD
+}
+
+base() {
+  [ -w "$RV_TOOLS" ] || { $SUDO mkdir -p "$RV_TOOLS"; $SUDO chown "$(id -u)" "$RV_TOOLS"; }
+  $SUDO apt-get update -qq
+  $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+    git curl make g++ perl python3-venv device-tree-compiler \
+    gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf >/dev/null
+  [ -x "$VENV/bin/python3" ] || python3 -m venv "$VENV"
+}
+
+sim() {
+  "$VENV/bin/pip" install -q "verilator==$VERILATOR" "cocotb==$COCOTB" "pytest==$PYTEST"
+  # The package only provides `verilator-cli`, which looks up `verilator` on
+  # PATH. These wrappers must call the real binaries: a link to verilator-cli
+  # would make it launch itself forever.
+  local root b
+  root=$("$VENV/bin/python3" -c 'import verilator, os; print(os.path.dirname(verilator.__file__))')
+  for b in verilator verilator_coverage; do
+    printf '#!/bin/sh\nexport VERILATOR_ROOT=%s\nexec %s/bin/%s "$@"\n' \
+      "$root" "$root" "$b" >"$VENV/bin/$b"
+    chmod +x "$VENV/bin/$b"
+  done
+  "$VENV/bin/verilator" --version
+}
+
+spike() {
+  if [ -x "$RV_TOOLS/spike/bin/spike" ] && [ "$(cat "$RV_TOOLS/spike/REV" 2>/dev/null)" = "$SPIKE_REV" ]; then
+    echo "spike: up to date"
+    return
+  fi
+  local src=$RV_TOOLS/src/spike
+  mkdir -p "$src"
+  fetch https://github.com/riscv-software-src/riscv-isa-sim "$SPIKE_REV" "$src"
+  git -C "$src" submodule update -q --init --depth 1 --recursive
+  mkdir -p "$src/build"
+  (cd "$src/build" && ../configure --prefix="$RV_TOOLS/spike" && make -j"$(nproc)" install) \
+    >"$src/build.log" 2>&1 || { tail -20 "$src/build.log"; return 1; }
+  echo "$SPIKE_REV" >"$RV_TOOLS/spike/REV"
+  echo "spike: installed"
+}
+
+asic() {
+  "$VENV/bin/pip" install -q "librelane[tools]==$LIBRELANE"
+  # The Python package has no application, which the PDK's DRC deck needs.
+  if [ "$(klayout -zz -v 2>/dev/null)" != "KLayout $KLAYOUT" ]; then
+    local deb
+    deb=$(mktemp --suffix=.deb)
+    curl -fsSL -o "$deb" "https://www.klayout.org/downloads/Ubuntu-24/klayout_$KLAYOUT-1_amd64.deb"
+    echo "$KLAYOUT_SHA256  $deb" | sha256sum -c --quiet
+    chmod 644 "$deb"
+    $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$deb" >/dev/null
+    rm -f "$deb"
+  fi
+  local pdk=$RV_TOOLS/pdk
+  [ -d "$pdk/.git" ] || git init -q "$pdk"
+  git -C "$pdk" sparse-checkout set ihp-sg13g2/libs.ref \
+    ihp-sg13g2/libs.tech/{librelane,klayout,magic,netgen,openroad,parasitics}
+  fetch https://github.com/IHP-GmbH/IHP-Open-PDK "$PDK_REV" "$pdk"
+  "$VENV/bin/librelane" --version | head -1
+}
+
+[ $# -gt 0 ] || set -- sim spike asic
+for t in "$@"; do
+  case $t in sim | spike | asic) ;; *) echo "unknown component: $t" >&2; exit 2 ;; esac
+done
+base
+for t in "$@"; do "$t"; done
