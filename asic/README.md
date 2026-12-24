@@ -123,6 +123,18 @@ halfway. `magic_done.py` therefore accepts a Magic DRC or extraction only if Mag
 wrote its last message, and if its log, its report and the metric give the same
 number. All scripts here that use such a result apply it.
 
+## Recommended rules
+
+IHP marks some rules with an R: they are recommended, not required.
+`chip/klayout_drc.py` runs KLayout with `no_recommended`, so it does not check
+them. Magic's `drc(full)` checks four of them: TM2.bR, Pad.aR, Pad.bR and Pad.kR.
+
+The layout breaks TM2.bR. The rule asks for 5 um between TopMetal2 lines if one is
+wider than 5 um and they run side by side for more than 50 um. The VDD and VSS
+straps are 6 um wide and 2 um apart, in 23 places. The required spacing of 2 um is
+met. KLayout's version of this rule, when switched on, does not report these
+places.
+
 ## Checks on the pads' real layout
 
 LVS sees the pads only as outlines from their LEF files. This has two effects.
