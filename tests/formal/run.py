@@ -98,7 +98,7 @@ def generate(args, files, name):
     cfg += "\n[defines]\n" + "".join(f"`define {d}\n" for d in defines)
     cfg += f"\n[verilog-files]\n" + "".join(f"{f}\n" for f in files if f.name in WRAPPERS)
     cfg += ("\n[script-sources]\nplugin -i slang\n"
-            f"read_slang --allow-use-before-declare -D RISCV_FORMAL --top {top} {' '.join(str(f) for f in files if f.name not in WRAPPERS)}\n")
+            f"read_slang -D RISCV_FORMAL --top {top} {' '.join(str(f) for f in files if f.name not in WRAPPERS)}\n")
     (where / "checks.cfg").write_text(options + "\n" + cfg)
     r = subprocess.run([sys.executable, str(RISCV_FORMAL / "checks/genchecks.py")], cwd=where,
                        capture_output=True, text=True)
