@@ -108,3 +108,13 @@ Simulated at 50 MHz from on-chip RAM, compiled with GCC 13.2.0.
   declaration.
 - To repeat: `make run-coremark COREMARK_ITERATIONS=1800`, the same with
   `COREMARK_RUN=VALIDATION`, and `make run-dhrystone DHRY_RUNS=300000`.
+
+## M3: random programs
+
+| Check | Result |
+| --- | --- |
+| Random programs against Spike | 268 programs, 10,056,873 instructions, 146,349 interrupts, no mismatches (seeds from 100000) |
+| Hazard coverage | 72 of 72 cases seen at least 10 times in 1.0 million instructions |
+| CPI | 1.90 on these programs, which are full of hazards, divides and wait states; 1.27 on CoreMark |
+
+**Open:** formal checks, which the M3 gate also needs.

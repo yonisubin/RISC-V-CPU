@@ -1,0 +1,70 @@
+# ../rv32im/rv32im.yaml without M, Zicsr and Zicntr, for the core before it has
+# CSRs and traps. The framework needs Sm to be listed to know the word size, so
+# test_config.yaml leaves out the privileged tests instead.
+---
+$schema: config_schema.json#
+kind: architecture configuration
+type: fully configured
+name: rv32i
+description: RV32I_Zifencei, no CSRs, no trap handling
+implemented_extensions:
+  - { name: I, version: "= 2.1" }
+  - { name: Zifencei, version: "= 2.0" }
+  - { name: Sm, version: "= 1.13.0" }
+
+params:
+  NON_STANDARD_EXTENSION_IMPLEMENTED: false
+  MXLEN: 32
+  PHYS_ADDR_WIDTH: 32
+  M_MODE_ENDIANNESS: little
+
+  # Values no test looks at, but the framework wants the list complete
+  MISA_CSR_IMPLEMENTED: true
+
+  # Identification registers read 0
+  MARCHID_IMPLEMENTED: false
+  MIMPID_IMPLEMENTED: false
+  VENDOR_ID_BANK: 0
+  VENDOR_ID_OFFSET: 0
+  CONFIG_PTR_ADDRESS: 0
+
+  # Traps
+  PRECISE_SYNCHRONOUS_EXCEPTIONS: true
+  TRAP_ON_ECALL_FROM_M: true
+  TRAP_ON_EBREAK: true
+  TRAP_ON_UNIMPLEMENTED_INSTRUCTION: true
+  TRAP_ON_RESERVED_INSTRUCTION: true
+  TRAP_ON_UNIMPLEMENTED_CSR: true
+  TRAP_ON_ILLEGAL_WLRL: false
+  MTVEC_ACCESS: rw
+  MTVEC_MODES: [0, 1]
+  MTVEC_BASE_ALIGNMENT_DIRECT: 4
+  MTVEC_BASE_ALIGNMENT_VECTORED: 4
+  MTVEC_ILLEGAL_WRITE_BEHAVIOR: custom
+
+  # mtval holds the faulting address or instruction, the PC for EBREAK, 0 for ECALL
+  MTVAL_WIDTH: 32
+  REPORT_VA_IN_MTVAL_ON_BREAKPOINT: true
+  REPORT_VA_IN_MTVAL_ON_LOAD_MISALIGNED: true
+  REPORT_VA_IN_MTVAL_ON_STORE_AMO_MISALIGNED: true
+  REPORT_VA_IN_MTVAL_ON_INSTRUCTION_MISALIGNED: true
+  REPORT_VA_IN_MTVAL_ON_LOAD_ACCESS_FAULT: true
+  REPORT_VA_IN_MTVAL_ON_STORE_AMO_ACCESS_FAULT: true
+  REPORT_VA_IN_MTVAL_ON_INSTRUCTION_ACCESS_FAULT: true
+  REPORT_ENCODING_IN_MTVAL_ON_ILLEGAL_INSTRUCTION: true
+
+  # Interrupts
+  WFI_FINITE: false
+  WFI_U_MODE: false
+
+  # Misaligned loads and stores trap, before any access fault
+  MISALIGNED_LDST: false
+  MISALIGNED_LDST_EXCEPTION_PRIORITY: high
+  PMA_GRANULARITY: 12
+  NUM_PMP_ENTRIES: 0
+
+  # Counters
+  MCOUNTINHIBIT_IMPLEMENTED: true
+  COUNTINHIBIT_EN: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
+  HPM_COUNTER_EN: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
+  MCOUNTENABLE_EN: [false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false]
