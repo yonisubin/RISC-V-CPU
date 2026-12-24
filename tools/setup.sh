@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the toolchain at pinned versions. Safe to re-run.
 #
-#   tools/setup.sh [sim] [spike] [asic]     (default: all three)
+#   tools/setup.sh [sim] [spike] [asic] [formal]     (default: the first three)
 #
 # Target directory: $RV_TOOLS, default /opt/rv. Needs Ubuntu 24.04 or similar,
 # and Python 3.10 or newer.
@@ -19,6 +19,9 @@ KLAYOUT_SHA256=7a9ce3a5001894dc6a4bd61057b7cf8f95e76152e0e754d2c4cf7fa8bcc4ddf0
 SPIKE_REV=78cc59e5ef665e37cb397f14d32713a85f56bde3
 SPIKE_PATCH=1   # change this when the edits to Spike below change
 PDK_REV=e73adb4045731ddec21634146d536380057f6a26   # revision pinned by LibreLane
+OSS_CAD=2026-12-01   # yosys, sby and solvers for tests/formal; 2.5 GB unpacked
+OSS_CAD_SHA256=0c8a46ef2026f4672916534f2c417c55eb378988ad5961bb01b9c09ff7c1bb93
+RISCV_FORMAL_REV=c992aa61fdfe0846c5ed90324c596202a1c69b76
 
 SUDO=; [ "$(id -u)" = 0 ] || SUDO=sudo
 VENV=$RV_TOOLS/venv
@@ -79,6 +82,8 @@ spike() {
 
 asic() {
   "$VENV/bin/pip" install -q "librelane[tools]==$LIBRELANE"
+  # For gate-level simulation
+  $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq iverilog >/dev/null
   # The Python package has no application, which the PDK's DRC deck needs.
   if [ "$(klayout -zz -v 2>/dev/null)" != "KLayout $KLAYOUT" ]; then
     local deb
@@ -100,9 +105,26 @@ asic() {
   "$VENV/bin/librelane" --version | head -1
 }
 
+# Kept off PATH: the suite has its own yosys and verilator, which must not
+# shadow the pinned ones. tests/formal/run.py calls it by full path.
+formal() {
+  if [ "$(cat "$RV_TOOLS/oss-cad-suite/VERSION" 2>/dev/null)" != "${OSS_CAD//-/}" ]; then
+    local tgz
+    tgz=$(mktemp --suffix=.tgz)
+    curl -fsSL -o "$tgz" "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/$OSS_CAD/oss-cad-suite-linux-x64-${OSS_CAD//-/}.tgz"
+    echo "$OSS_CAD_SHA256  $tgz" | sha256sum -c --quiet
+    rm -rf "$RV_TOOLS/oss-cad-suite"
+    tar xzf "$tgz" -C "$RV_TOOLS"
+    rm -f "$tgz"
+  fi
+  mkdir -p "$RV_TOOLS/src"
+  fetch https://github.com/YosysHQ/riscv-formal "$RISCV_FORMAL_REV" "$RV_TOOLS/src/riscv-formal"
+  "$RV_TOOLS/oss-cad-suite/bin/sby" --version
+}
+
 [ $# -gt 0 ] || set -- sim spike asic
 for t in "$@"; do
-  case $t in sim | spike | asic) ;; *) echo "unknown component: $t" >&2; exit 2 ;; esac
+  case $t in sim | spike | asic | formal) ;; *) echo "unknown component: $t" >&2; exit 2 ;; esac
 done
 base
 for t in "$@"; do "$t"; done

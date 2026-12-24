@@ -14,7 +14,7 @@ HARNESS := tb/sim/sim_main.cpp tb/sim/elf_loader.h
 SIM     := $(BUILD)/sim/Vtb_top
 SIM_REF := $(BUILD)/sim-ref/Vtb_top
 
-.PHONY: all lint unit sim smoke isa traps interrupts memory lockstep mutate coverage soc act4 synth test gds-smoke clean
+.PHONY: all lint unit sim smoke isa traps interrupts memory lockstep mutate coverage soc act4 synth gate test gds-smoke clean
 all: lint test
 
 lint:
@@ -100,6 +100,11 @@ act4:
 
 test: unit soc smoke isa traps interrupts memory coverage
 
+# Simulates the synthesised gates with the PDK's cell and RAM models, from random
+# power-up states. NETLIST takes a flat netlist from the layout flow instead.
+gate:
+	python3 tests/gate/run.py -j 2 $(if $(NETLIST),--netlist $(NETLIST)) $(GATE_ARGS)
+
 # Counter from RTL to GDSII; fails if any timing, DRC, LVS or antenna check does.
 gds-smoke:
 	librelane --manual-pdk --pdk-root $(RV_TOOLS)/pdk --pdk ihp-sg13g2 \
@@ -116,3 +121,4 @@ clean:
 	rm -rf $(BUILD) asic/smoke/runs asic/core/runs
 
 include sw/sw.mk
+include tests/formal/formal.mk

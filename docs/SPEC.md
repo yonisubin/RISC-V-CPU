@@ -85,9 +85,13 @@ Forwarding feeds EX from EX/MEM and MEM/WB. The hazard unit stalls IF and ID for
 | JALR | Target computed in EX | 2 cycles |
 | MUL | First cycle stores the forwarded operands, second adds up the partial products, third propagates the carries | 2 cycles |
 | DIV / REM | Stall until the iterative divider finishes | 32 cycles |
-| CSR write, MRET, trap | Flush younger instructions, redirect PC | 2–3 cycles |
+| CSR instruction | Waits in EX until MEM and WB are empty | Up to 2 cycles |
+| MRET, FENCE.I | Flush IF and ID, redirect from EX | 2 cycles |
+| Trap | Flush everything younger, redirect from WB | 4 cycles |
 
-**SRAM timing.** The SRAMs are synchronous: an address given at one clock edge returns data in the following cycle. Fetch therefore addresses the RAM with the *next* PC, and loads and stores launch their address from EX so that data arrives in MEM.
+**SRAM timing.** The SRAMs are synchronous: an address given at one clock edge returns data in the following cycle. Fetch therefore addresses the RAM with the *next* PC, and loads and stores launch their address from EX so that data arrives in MEM. Loads, stores and JALR compute rs1 + immediate in an adder of their own, because the path to the RAM address is the tightest one in the chip.
+
+**Memory requests.** The core requests every aligned load and store as soon as it has the address. The memory decodes the address and answers in the same cycle whether it is unmapped or belongs to a peripheral. In both cases the request must change nothing and must not take the instruction RAM's port. A store to the boot ROM counts as unmapped.
 
 **Precise stores.** Because a RAM store launches from EX, it must not commit when an older instruction is about to trap. All memory exceptions are detected by the end of EX, an interrupt is attached to an instruction in ID, and a store is blocked while any older instruction in MEM or WB carries a trap. Peripheral (MMIO) accesses are performed in MEM under the same rule.
 
@@ -109,7 +113,7 @@ The core has 32 general-purpose 32-bit registers, with x0 hardwired to zero. The
 | `mtval` | 0x343 | Trap value | Address for misaligned accesses, access faults and jumps; instruction bits for illegal; PC for EBREAK; otherwise 0 |
 | `mip` | 0x344 | Pending interrupts | MSIP, MTIP, MEIP (driven by SoC; writes are ignored) |
 | `mcycle` / `mcycleh` | 0xB00 / 0xB80 | 64-bit cycle counter | Always counting |
-| `minstret` / `minstreth` | 0xB02 / 0xB82 | 64-bit retired-instruction counter | Increments in WB |
+| `minstret` / `minstreth` | 0xB02 / 0xB82 | 64-bit retired-instruction counter | Counts every instruction that completes |
 | `cycle`, `time`, `instret` (+h) | 0xC00–0xC82 | Read-only shadows | `time` reads the CLINT `mtime` |
 | `mvendorid`, `marchid`, `mimpid`, `mhartid`, `mconfigptr` | 0xF11–0xF15 | Identification | Read as 0 |
 | `mstatush` | 0x310 | Upper half of `mstatus` | Reads as 0; writes are ignored |
@@ -167,7 +171,7 @@ When interrupts arrive together, they are taken in the order external, software,
 3. Copy `mstatus.MIE` into `MPIE`, then clear `MIE`.
 4. Jump to `mtvec`: BASE in direct mode, or BASE + 4 × cause for interrupts in vectored mode.
 
-**MRET** restores `MIE` from `MPIE`, sets `MPIE` to 1 and jumps to `mepc`. **WFI** stalls IF until an enabled interrupt is pending.
+**MRET** restores `MIE` from `MPIE`, sets `MPIE` to 1 and jumps to `mepc`. **WFI** waits in EX until an enabled interrupt is pending, even if `MIE` is off.
 
 ## SoC peripherals and debug
 
@@ -178,6 +182,7 @@ Version 1 keeps the SoC to the smallest set that can boot a program, print over 
 | CLINT | 64-bit `mtime` at a 1 MHz tick divided from the clock, 64-bit `mtimecmp`, `msip` bit. Drives MTIP and MSIP. |
 | UART | 8N1, 115200 baud default, divisor register, TX/RX data + status, 16-byte RX FIFO, RX interrupt into MEIP |
 | GPIO | 32-bit output, input and output-enable registers; inputs synchronised; bits 0–15 are bonded out as bidirectional pads, the rest read as 0 |
+| Pads | 20 signal pads: clock, reset, UART RX, UART TX and 16 GPIO. Outputs use 30 mA drivers. UART TX uses a bidirectional pad that is always an output, which keeps the pad ring within the antenna limits. |
 | Boot | A small boot ROM built from logic cells. It receives a program over UART into instruction RAM and jumps to `0x0000_0000`. |
 | Reset | Active-low pad; asserts asynchronously, releases through a 2-flop synchroniser. No RTL `initial` blocks. |
 | Debug (v1) | Simulation only, not brought to pads: signature/tohost port and a retire trace port (PC, instruction, rd, value) for comparison against the reference model |

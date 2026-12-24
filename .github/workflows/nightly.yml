@@ -34,3 +34,12 @@ jobs:
       - run: tools/setup.sh sim spike
       # New programs every night
       - run: make lockstep N=1e7 SEED=$((GITHUB_RUN_NUMBER * 100000))
+
+  formal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo install -d -o "$USER" /opt/rv
+      - run: tools/setup.sh formal
+      - run: make formal
