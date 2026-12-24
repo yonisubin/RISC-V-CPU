@@ -872,15 +872,31 @@ every change, so we know the path itself still works.
 - The real report scrolling: `ok  Routing DRC 0`, `ok  LVS 0`, `ok  Antenna 0`, … `SIGN-OFF PASSED`. One line reads `not run` and
   turns red.
 
-## 30. The processor's own layout (0:05)
+## 30. The processor's own layout (1:25)
 
 **Narration**
 
-*To be written: a trial layout of the processor alone is running, and its numbers go here.*
+So what does all this give for the real processor? This is a trial layout: the processor by itself, without its memories
+and pads.
+
+It's a square, eight tenths of a millimetre wide, with about twenty-five thousand cells in it. Here are the registers.
+This is the pipeline and its arithmetic. This part handles interruptions, and keeps the counters. And this is multiplication
+and division, the biggest group of all. Nobody told the tool where to put them. It only tried to keep the wires short, and
+the cells that work together ended up together.
+
+The clock reaches all of it through three hundred and twenty-eight buffers. And more than two thousand small delays hold back
+the values that would arrive too early.
+
+Then come the wires. The first try broke more than thirteen thousand rules. The second and third still broke eight thousand.
+The fourth broke a hundred and thirty-eight, and the fifth, none. One point three metres of wire, and a hundred and
+seventy-eight thousand vias, on a chip smaller than a grain of rice.
 
 **Picture**
 
-- *To follow with the narration.*
+- The real layout, drawn from the finished run. Outline first, then every cell in grey.
+- Registers, pipeline, interruptions and multiplication light up one by one, each in its colour.
+- The clock tree in orange, then the delays in yellow.
+- All the wires. Beside them a bar chart of broken rules after each try: `13,595`, `8,575`, `8,348`, `138`, `0`.
 
 # Part 7: Your turn
 
@@ -968,6 +984,7 @@ Check these again before recording. **Will change** marks figures that depend on
 | 27 | The router that never finished | `docs/decisions.md`, Flow notes |
 | 28 | 8.6 ns; the four-part multiplier; the address adder | Decisions 20 and 21 |
 | 26 | Processor: 328 clock buffers | Trial layout of the core alone at commit 722ba2f, with `asic/core_layout/` from the same branch. **Will change** |
+| 30 | 0.80 × 0.82 mm, 25,612 cells, 328 clock buffers, 2,075 delays; broken rules 13,595, 8,575, 8,348, 138, 0; 1.35 m of wire, 177,953 vias | Trial run of `asic/core_layout`, before antenna repair. The final timing is still to come. **Will change** |
 | 31 | Commands | `README.md`; `Makefile`; Ubuntu 24.04 |
 | 32 | Three things open | Milestones M3 and M8 in `docs/SPEC.md`. **Will change** |
 

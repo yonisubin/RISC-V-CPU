@@ -11,6 +11,8 @@ sentence of the narration moves the animation with it.
 | `narrate.py` | Reads the narration in `script.md` and records it, sentence by sentence |
 | `layout.py` | Takes the counter's cells and wires out of a finished layout run |
 | `counter.json` | Its result: the real counter layout shown in scenes 26, 27 and 29 |
+| `core_layout.py` | Draws the processor's layout from its finished run |
+| `core/` | Its result: the transparent layers of scene 30 |
 | `build.py` | Renders the scenes and joins them, with chapters and subtitles |
 
 Colours keep one meaning throughout: `lw` blue, `add` green, `addi` yellow, `bne` pink; processor

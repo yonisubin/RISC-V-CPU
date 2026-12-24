@@ -566,3 +566,64 @@ class S29(Narrated):
         self.cue("every change")
         self.play(FadeIn(T("repeated for every change", 27, DIM).move_to([0, -2.75, 0])), run_time=0.4)
         self.finish()
+
+
+class S30(Narrated):
+    number, repo = 30, "asic/core_layout (a trial run)"
+
+    def layer(self, name):
+        return ImageMobject(str(Path(__file__).parent / "core" / f"{name}.png")).scale_to_fit_height(6.7).move_to([-3.1, 0.15, 0])
+
+    def construct(self):
+        side = lambda m, y: m.move_to([0.75, y, 0], aligned_edge=LEFT)
+        cells_ = self.layer("cells")
+        edge = Rectangle(width=cells_.width, height=cells_.height, color=INK, stroke_width=2).move_to(cells_)
+        what = VGroup(T("the processor alone", 38), T("no memories, no pads yet", 29, DIM)).arrange(DOWN, buff=0.2, aligned_edge=LEFT)
+        self.play(Create(edge), FadeIn(side(what, 0.2)), run_time=0.8)
+        self.cue("eight tenths of a millimetre")
+        self.play(FadeOut(what), run_time=0.3)
+        self.play(FadeIn(side(T("0.8 mm wide", 34), 3.0)), run_time=0.4)
+        self.cue("twenty five thousand cells")
+        self.play(FadeIn(cells_), FadeIn(side(T("about 25,000 cells", 34, DIM), 2.4)), run_time=1.0)
+
+        parts = VGroup()
+        for i, (phrase, name, text, color) in enumerate((
+            ("Here are the registers", "registers", "registers", CPU),
+            ("the pipeline and its arithmetic", "pipeline", "pipeline, arithmetic", CLK),
+            ("handles interruptions", "special", "interruptions, counters", MEM),
+            ("multiplication and division", "multiply", "multiply, divide", BNE),
+        )):
+            self.cue(phrase)
+            parts.add(side(VGroup(Square(0.3, color=color, fill_color=color, fill_opacity=0.8), T(text, 31, color)).arrange(RIGHT, buff=0.25), 1.4 - i * 0.62))
+            self.play(FadeIn(self.layer(name)), FadeIn(parts[-1]), run_time=0.7)
+        self.cue("Nobody told the tool")
+        self.play(FadeIn(side(T("nobody chose these regions", 31, HI), -1.5)), run_time=0.5)
+
+        self.cue("The clock reaches all of it")
+        self.clear_all(0.4, keep=(edge, cells_))
+        self.play(FadeIn(self.layer("clock")), FadeIn(side(T("328 clock buffers", 34, CLK), 2.6)), run_time=1.0)
+        self.cue("small delays")
+        self.play(FadeIn(self.layer("delays")), FadeIn(side(T("2,075 small delays", 34, HI), 1.9)), run_time=1.0)
+
+        self.cue("Then come the wires")
+        self.clear_all(0.4, keep=(edge, cells_))
+        self.play(FadeIn(self.layer("wires")), run_time=0.8)
+        x0, y0, h = 1.5, -1.2, 3.6
+        base_line = Line([x0 - 0.5, y0, 0], [x0 + 4.9, y0, 0], color=DIM, stroke_width=2)
+        head = T("broken rules after each try", 28, DIM).move_to([x0 + 2.2, y0 + h + 0.75, 0])
+        tries = [13595, 8575, 8348, 138, 0]
+        bars = VGroup()
+        for i, n in enumerate(tries):
+            b = Rectangle(width=0.75, height=max(h * n / tries[0], 0.03), stroke_width=1.5, color=GOOD if n == 0 else BAD, fill_color=GOOD if n == 0 else BAD, fill_opacity=0.6)
+            b.move_to([x0 + i * 1.1, y0, 0], aligned_edge=DOWN)
+            bars.add(VGroup(b, T(f"{n:,}", 26, GOOD if n == 0 else INK).next_to(b, UP, 0.1), T(str(i + 1), 24, DIM).next_to([x0 + i * 1.1, y0, 0], DOWN, 0.12)))
+        self.play(FadeIn(base_line, head), run_time=0.3)
+        for phrase, some in (("The first try", bars[:1]), ("The second and third", bars[1:3]), ("The fourth", bars[3:4]), ("the fifth", bars[4:])):
+            self.cue(phrase)
+            self.play(*[GrowFromEdge(b[0], DOWN) for b in some], *[FadeIn(b[1:]) for b in some], run_time=0.6)
+        self.cue("One point three metres")
+        nums = level(VGroup(T("1.3 m of wire", 32), T("178,000 vias", 32)).arrange(RIGHT, buff=0.7).move_to([x0 + 2.2, -2.2, 0]))
+        self.play(FadeIn(nums[0]), run_time=0.4)
+        self.cue("vias")
+        self.play(FadeIn(nums[1]), run_time=0.4)
+        self.finish()
