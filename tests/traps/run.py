@@ -23,7 +23,7 @@ CASES = {
     "branch_misaligned_not_taken": (None, ".word 0x00001163"),  # bne x0, x0, +2
     "fetch_fault": (1, "li t0, 0x40000000; .equ fault, 0x40000000; jr t0"),
     "fetch_from_data_ram": (1, "li t0, 0x10000000; .equ fault, 0x10000000; jr t0"),
-    "fetch_past_end_of_ram": (1, "li t0, 0x10000; .equ fault, 0x10000; jr t0"),
+    "fetch_past_end_of_ram": (1, "li t0, 0x11000; .equ fault, 0x11000; jr t0"),
     "illegal_zeros": (2, "fault: .word 0"),
     "illegal_ones": (2, "fault: .word 0xffffffff"),
     "illegal_compressed": (2, "fault: .word 0x00010001"),
@@ -35,6 +35,13 @@ CASES = {
     "store_last_byte_of_ram": (None, "li t0, 0x1000ffff; sb t1, 0(t0)"),
     "misaligned_beats_fault": (4, "li t0, 0x40000001; fault: lw t1, 0(t0)"),
 }
+# Peripheral registers take whole words only.
+for op in ("lb", "lbu", "lh", "lhu", "sb", "sh"):
+    cause = 7 if op[0] == "s" else 5
+    CASES[f"mmio_{op}"] = (cause, f"li t0, 0x02004000; fault: {op} t1, 0(t0)")
+CASES["mmio_word"] = (None, "li t0, 0x02004000; sw t6, 0(t0); lw t1, 0(t0); bne t1, t6, .")
+CASES["mmio_hole"] = (5, "li t0, 0x20002000; fault: lw t1, 0(t0)")
+CASES["store_boot_rom"] = (7, "li t0, 0x10000; fault: sw t1, 0(t0)")
 for op, size in {"lh": 2, "lhu": 2, "lw": 4, "sh": 2, "sw": 4}.items():
     for offset in range(1, size):
         cause = 6 if op[0] == "s" else 4
@@ -55,6 +62,8 @@ CASES["wrong_path_fault"] = (None, "beq x0, x0, ok; .word 0; ecall")
 CASES["wrong_path_store"] = (None, "beq x0, x0, ok; sw t6, 0(t5); sw t6, 4(t5)")
 CASES["wrong_path_store_jalr"] = (None, "la t0, ok; jr t0; sw t6, 0(t5); sw t6, 4(t5)")
 CASES["second_fault_ignored"] = (3, "fault: ebreak; ecall; .word 0")
+
+PIPELINE_ONLY = ("mmio_", "store_boot_rom")  # the reference core has RAM only
 
 TEMPLATE = """
     .globl _start, tohost
@@ -87,8 +96,10 @@ def run(sims, cc, name):
         symbols = subprocess.run(nm, capture_output=True, text=True, check=True).stdout
         pc = int(re.search(r"^(\w+) \w fault$", symbols, re.M).group(1), 16)
         want = f"cause {cause} at pc {pc:#010x}"
+    if name.startswith(PIPELINE_ONLY):
+        sims = sims[:1]
     for sim in sims:
-        r = subprocess.run([sim, elf], capture_output=True, text=True)
+        r = subprocess.run([sim, "--stop-on-trap", elf], capture_output=True, text=True)
         if cause is None:
             ok = r.returncode == 0
         else:

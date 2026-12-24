@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Generates random RV32I programs that stress a pipeline.
+"""Generates random RV32IM and CSR programs that stress a pipeline.
 
-Programs always terminate and never trap, but are otherwise nasty: few
+Programs always terminate. A handler skips every trapping instruction. They are otherwise nasty: few
 registers, so nearly every instruction depends on a recent one; loads feeding
 branches, addresses and jumps; branches that go either way; junk after jumps
-that must never take effect; accesses to both RAMs; self-modifying code.
+that must never take effect; accesses to both RAMs and to a peripheral register;
+self-modifying code; traps.
+
+With interrupts=True the program enables them and avoids everything an interrupt
+would visibly change, so what it does outside the handler stays the same.
 
 Reserved registers: x24 backward-branch budget, x25 inner loop count, x26 data
-RAM pointer, x27 instruction RAM data pointer, x28 outer loop count.
+RAM pointer, x27 instruction RAM data pointer, x28 outer loop count, x29 mtimecmp.
 """
 
 import random
@@ -24,8 +28,33 @@ CORNERS = [0, 1, 2, 0x7FFFFFFF, 0x80000000, 0x80000001, 0xFFFFFFFE, 0xFFFFFFFF, 
 DATA_BYTES = 2048
 
 
+M_OPS = "mul mulh mulhsu mulhu div divu rem remu".split()
+HEADER = """\
+.option norelax
+.section .text.init
+.globl _start, tohost, handler, handler_end
+_start:
+    j start
+    .word 0  # the handler saves x5 here, at address 4
+    .balign 4
+handler:
+    sw x5, 4(x0)
+    csrr x5, mcause
+    bltz x5, 1f
+    csrr x5, mtval
+    csrr x5, mstatus
+    csrr x5, mepc
+    addi x5, x5, 4
+    csrw mepc, x5
+1:  lw x5, 4(x0)
+    mret
+handler_end:
+start:"""
+
+
 class Generator:
-    def __init__(self, seed: int):
+    def __init__(self, seed: int, interrupts: bool = False):
+        self.interrupts = interrupts
         self.rng = random.Random(seed)
         self.lines: list[str] = []
         self.labels = 0
@@ -174,10 +203,53 @@ class Generator:
         self.place(slot)
         self.emit("nop")
 
+    def muldiv(self):
+        a, b = self.rs(), self.rs()
+        self.emit(f"{self.rng.choice(M_OPS)} {self.rd()}, {a}, {b}")
+
+    def csr(self):
+        # An interrupt overwrites the trap registers and counts instructions.
+        csr = self.rng.choice(["mscratch"] if self.interrupts else ["mscratch", "mepc", "mtval", "mcause"])
+        op = self.rng.choice(["csrrw", "csrrs", "csrrc"])
+        if self.rng.random() < 0.3:
+            self.emit(f"{op}i {self.rd()}, {csr}, {self.rng.randrange(32)}")
+        else:
+            src = self.rs()
+            self.emit(f"{op} {self.rd()}, {csr}, {src}")
+        if not self.interrupts and self.rng.random() < 0.3:
+            self.emit(f"csrr {self.rd()}, {self.rng.choice(['minstret', 'mstatus', 'misa', 'mtvec'])}")
+
+    def mmio(self):
+        if self.rng.random() < 0.5:
+            self.emit(f"sw {self.rs()}, 0(x29)")
+        if self.rng.random() < 0.7:
+            self.emit(f"lw {self.rd()}, 0(x29)")
+        if self.rng.random() < 0.4:
+            self.muldiv()  # a divide right behind a waiting access
+
+    def trap(self):
+        self.emit(self.rng.choice([
+            "ecall", "ebreak", ".word 0", ".word 0xffffffff", "csrw 0x7c0, x1", "csrw mvendorid, x1",
+            "lw x1, 1(x26)", "lh x1, 3(x27)", "sw x1, 2(x26)", "sh x1, 1(x27)",
+            "lw x1, -1(x29)", ".word 0x0020006f",
+        ]))  # fmt: skip
+
     def program(self, blocks: int, iterations: int) -> str:
         self.funcs = [f"func{i}" for i in range(4)]
-        self.lines.append(".option norelax\n.section .text.init\n.globl _start, tohost\n_start:")
-        for r in range(1, 32):
+        self.lines.append(HEADER)
+        self.emit("la x1, handler")
+        self.emit("csrw mtvec, x1")
+        self.emit("csrw mscratch, x1")
+        self.emit("li x29, 0x02004000")
+        self.emit("li x1, 0x7fffffff")
+        self.emit("sw x1, 4(x29)")
+        self.emit("sw x1, 0(x29)")
+        self.emit("csrwi minstret, 0")
+        if self.interrupts:
+            self.emit("li x1, 0x888")
+            self.emit("csrw mie, x1")
+            self.emit("csrsi mstatus, 8")
+        for r in [r for r in range(1, 32) if r != 29]:
             value = self.rng.choice([self.rng.getrandbits(32), self.rng.choice(CORNERS)])
             self.emit(f"li x{r}, {value:#x}")
         self.emit(f"la x26, dmem_data+{DATA_BYTES // 2}")
@@ -191,6 +263,10 @@ class Generator:
             (self.backward_branch, 2),
             (self.loop, 1),
             (self.jump, 3),
+            (self.muldiv, 1.5),
+            (self.csr, 0.8),
+            (self.mmio, 0.5),
+            (self.trap, 0.3),
             (self.self_modify, 0.4),
             (lambda: self.emit(self.rng.choice(["fence", "fence.i"])), 0.2),
         ]

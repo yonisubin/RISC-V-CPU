@@ -53,6 +53,7 @@ sim() {
   done
   mkdir -p "$RV_TOOLS/src"
   fetch https://github.com/riscv-software-src/riscv-tests "$RISCV_TESTS_REV" "$RV_TOOLS/src/riscv-tests"
+  git -C "$RV_TOOLS/src/riscv-tests" submodule update -q --init --depth 1 env
   "$VENV/bin/verilator" --version
 }
 

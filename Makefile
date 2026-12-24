@@ -8,13 +8,13 @@ CFLAGS := -march=rv32im_zicsr_zifencei -mabi=ilp32 -nostdlib -nostartfiles -Wall
 
 CORE    := rtl/core/rv_pkg.sv $(filter-out rtl/core/rv_pkg.sv,$(wildcard rtl/core/*.sv))
 SOC     := $(wildcard rtl/soc/*.sv)
-RTL     := $(CORE) $(SOC) tb/sim/tb_top.sv
-REF_RTL := $(filter-out rtl/core/core.sv rtl/core/fetch.sv,$(CORE)) $(wildcard tb/ref/*.sv)
+RTL     := $(CORE) $(filter-out rtl/soc/soc.sv,$(SOC)) tb/sim/tb_top.sv
+REF_RTL := $(filter-out $(addprefix rtl/core/,core.sv fetch.sv csr.sv mul.sv div.sv),$(CORE)) $(wildcard tb/ref/*.sv)
 HARNESS := tb/sim/sim_main.cpp tb/sim/elf_loader.h
 SIM     := $(BUILD)/sim/Vtb_top
 SIM_REF := $(BUILD)/sim-ref/Vtb_top
 
-.PHONY: all lint unit sim smoke isa traps lockstep mutate test gds-smoke clean
+.PHONY: all lint unit sim smoke isa traps interrupts lockstep mutate test gds-smoke clean
 all: lint test
 
 lint:
@@ -49,14 +49,23 @@ smoke: $(SIM) $(SIM_REF) $(BUILD)/smoke.elf
 	$(if $(SIM_REF),$(SIM_REF) $(BUILD)/smoke.elf)
 
 # Official instruction tests
-ISA_SUITES ?= rv32ui
+ISA_SUITES ?= rv32ui rv32um rv32mi
+RUN_ISA = python3 tests/riscv-tests/run.py --cc $(CROSS)gcc --src $(RV_TOOLS)/src/riscv-tests
 isa: $(SIM) $(SIM_REF)
-	python3 tests/riscv-tests/run.py --cc $(CROSS)gcc --sim $(SIM) $(SIM_REF) \
-	  --src $(RV_TOOLS)/src/riscv-tests --suite $(ISA_SUITES)
+	$(RUN_ISA) --sim $(SIM) --suite $(ISA_SUITES)
+	$(if $(SIM_REF),$(RUN_ISA) --sim $(SIM_REF) --suite rv32ui --reduced)
 
 # Faulting instructions stop with the right cause
 traps: $(SIM) $(SIM_REF)
 	python3 tests/traps/run.py $(CROSS)gcc $(SIM) $(SIM_REF)
+
+# Interrupts from the CLINT, WFI and vectoring, with and without wait states
+$(BUILD)/interrupts.elf: tests/interrupts/interrupts.S tests/riscv-tests/link.ld
+	@mkdir -p $(@D)
+	$(CROSS)gcc $(CFLAGS) -T tests/riscv-tests/link.ld -Wl,--defsym=DATA_BASE=0x10000000 -o $@ $<
+interrupts: $(SIM) $(BUILD)/interrupts.elf
+	$(SIM) $(BUILD)/interrupts.elf
+	for seed in 1 2 3 4 5; do $(SIM) --mmio-wait --seed $$seed $(BUILD)/interrupts.elf || exit 1; done
 
 # Random programs compared with Spike, instruction by instruction
 N ?= 1e6
@@ -68,7 +77,7 @@ lockstep: $(SIM)
 mutate:
 	python3 tests/mutation/run.py
 
-test: unit smoke isa traps lockstep
+test: unit smoke isa traps interrupts lockstep
 
 # Counter from RTL to GDSII; fails if any timing, DRC, LVS or antenna check does.
 gds-smoke:
@@ -78,3 +87,5 @@ gds-smoke:
 
 clean:
 	rm -rf $(BUILD) asic/smoke/runs
+
+include sw/sw.mk
