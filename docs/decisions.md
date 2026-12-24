@@ -37,7 +37,7 @@ Why the design is the way it is. The specification says *what*; this says *why*.
 - **Filler rules.** The PDK's `gatpolyfiller` table takes about 30 minutes on
   the full chip, nearly all of it in one rule that compares the filler with
   every shape. `tests/drc/fast_filler.py` is a pre-check that looks only near
-  the filler and takes about a minute per table. It runs on a copy of the rules
+  the filler and takes one to two minutes per table. It runs on a copy of the rules
   and is not a sign-off result: the unmodified tables decide.
 - **Sign-off.** LibreLane can skip a check with only a warning, so
   `asic/check_signoff.py` treats a missing result as a failure.
