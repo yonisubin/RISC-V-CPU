@@ -34,7 +34,7 @@ METALS = {"metal2": 10, "metal3": 30, "metal4": 50, "metal5": 67}
 METALS |= {"metal6": 126, "metal7": 134}  # TopMetal1 and TopMetal2
 VIAS = {"via2": 29, "via3": 49, "via4": 66, "via5": 125, "via6": 133}
 LAYERS = {*METALS.values(), *VIAS.values()}
-PLANTED = {("rm3", "metal3"): 30, ("rm6", "metal6"): 126}
+PLANTED = {("rmetal3", "metal3"): 30, ("rm6", "metal6"): 126}
 OVERLAP = re.compile(r"Illegal overlap between (\S+) and (\S+)")
 
 
