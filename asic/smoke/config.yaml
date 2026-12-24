@@ -1,0 +1,12 @@
+meta:
+  version: 3
+  flow: Classic
+DESIGN_NAME: counter
+VERILOG_FILES: dir::counter.sv
+CLOCK_PORT: clk_i
+CLOCK_PERIOD: 20
+FP_SIZING: absolute
+DIE_AREA: [0, 0, 150, 150]
+# Clock wires get extra spacing. At the default two tracks between pins, a
+# signal pin next to clk_i is a spacing violation the router cannot repair.
+IO_PIN_MIN_DISTANCE: 4
