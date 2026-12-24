@@ -72,8 +72,22 @@ This used one parasitic extraction corner (nominal), the PDK's default.
 - Spike cannot match the time an interrupt arrives. A third of the random
   programs therefore take interrupts in the core only, and must behave as if
   none had happened.
-- **Open:** the M5 gate also asks for ACT4 at 100%, which has not been run.
-- **Open:** the new planted bugs have not been run yet.
+- The planted bugs exposed one gap. The directed test for an interrupt right
+  after `mstatus.MIE` is cleared could not fail, because it read its counter in
+  the very instruction that was interrupted. It now checks where the interrupt
+  was taken, and catches the bug. The core was correct.
+- **Open:** the complete run of the new planted bugs.
+
+### Certification tests (ACT4)
+
+105 of 105 selected tests pass (`make act4`), which completes the M5 gate. What the
+number does not say:
+
+- 14 of the 105 check nothing on this core, because every case in them needs S-mode
+  or the hypervisor. `tests/act4/README.md` names them.
+- 11 need more than 64 KiB, so they run on the same core with 256 KiB RAMs.
+- External interrupts come from a register that only the testbench has.
+- Versions: riscv-arch-test c7ca1b7, Sail 0.17.1, GCC 15.2.0.
 
 ## M6: SoC
 
@@ -108,3 +122,13 @@ Simulated at 50 MHz from on-chip RAM, compiled with GCC 13.2.0.
   declaration.
 - To repeat: `make run-coremark COREMARK_ITERATIONS=1800`, the same with
   `COREMARK_RUN=VALIDATION`, and `make run-dhrystone DHRY_RUNS=300000`.
+
+## M3: random programs
+
+| Check | Result |
+| --- | --- |
+| Random programs against Spike | 268 programs, 10,056,873 instructions, 146,349 interrupts, no mismatches (seeds from 100000) |
+| Hazard coverage | 72 of 72 cases seen at least 10 times in 1.0 million instructions |
+| CPI | 1.90 on these programs, which are full of hazards, divides and wait states; 1.27 on CoreMark |
+
+**Open:** formal checks, which the M3 gate also needs.

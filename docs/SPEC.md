@@ -228,7 +228,7 @@ Each step ends at a test gate, so a bug can't hide behind later complexity. Resu
 - [x] **M2 — 5-stage pipeline.** Gate: all applicable `rv32ui` tests still pass; lockstep diff against Spike is clean on 10^6 instructions.
 - [ ] **M3 — Hazards and forwarding hardened.** Gate: random programs are clean over 10^7 instructions; formal checks pass; CPI measured.
 - [x] **M4 — Zicsr, traps and interrupts.** Gate: applicable `rv32mi` tests pass; interrupt tests work.
-- [ ] **M5 — M extension.** Gate: `rv32um` passes; ACT4 is 100% for RV32IM + Zicsr + Zifencei.
+- [x] **M5 — M extension.** Gate: `rv32um` passes; ACT4 is 100% for RV32IM + Zicsr + Zifencei.
 - [x] **M6 — SoC.** Gate: the simulated chip boots from ROM, loads a program over UART and prints "hello world".
 - [x] **M7 — Benchmarks.** Gate: CoreMark and Dhrystone run in simulation; scores recorded.
 - [ ] **M8 — Chip layout.** Gate: core, then full chip with SRAMs and pads, pass physical sign-off at 50 MHz; gate-level simulation boots.

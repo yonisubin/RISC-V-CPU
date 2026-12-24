@@ -14,7 +14,7 @@ HARNESS := tb/sim/sim_main.cpp tb/sim/elf_loader.h
 SIM     := $(BUILD)/sim/Vtb_top
 SIM_REF := $(BUILD)/sim-ref/Vtb_top
 
-.PHONY: all lint unit sim smoke isa traps interrupts lockstep mutate coverage soc synth test gds-smoke clean
+.PHONY: all lint unit sim smoke isa traps interrupts lockstep mutate coverage soc act4 synth test gds-smoke clean
 all: lint test
 
 lint:
@@ -87,6 +87,11 @@ mutate:
 # Boots the SoC from ROM and loads a program over its UART
 soc:
 	python3 -m pytest -q -n 2 tb/soc/test_soc.py
+
+# Official architecture certification tests; needs tests/act4/setup.sh
+act4:
+	tests/act4/build_sim.sh
+	tests/act4/run.py --sim $(BUILD)/act4/sim/Vtb_top --sim-large $(BUILD)/act4/sim-256k/Vtb_top
 
 test: unit soc smoke isa traps interrupts coverage
 
