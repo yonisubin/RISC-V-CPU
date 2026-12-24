@@ -57,6 +57,12 @@ SLEW_CORNER = "nom_slow_1p08V_125C"
 SLEW_EXCEPTIONS = {f"gen_gpio[{i}].u_pad/pad": 3.60 for i in (2, 4)}
 PAD_SLEW_LIMIT = 3.50
 
+# IHP's second KLayout deck, sg13g2_maximal.drc: how many rules it has, how many of
+# them are only recommended, and the accepted violations, explained in
+# asic/README.md, as {rule: {cell: number}}. Anything else fails.
+MAXIMAL_RULES, MAXIMAL_RECOMMENDED = 272, 7
+MAXIMAL_EXCEPTIONS: dict[str, dict[str, int]] = {}
+
 # The one pin that is open on purpose: the input side of the output-only pad.
 OPEN_PIN = "u_pad_uart_tx/p2c"
 
@@ -251,6 +257,60 @@ def magic_problems(run_dir: Path, name: str, key: str, metrics: dict) -> list[st
     return problems
 
 
+def strap_problems(run_dir: Path) -> list[str]:
+    """TM2.bR on the power straps, which trim_straps.py is there to meet."""
+    try:
+        checks = json.loads((run_dir / "final" / "chip_checks.json").read_text())
+        (gds,) = (run_dir / "final" / "gds").glob("*.gds")
+        with gds.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+        record = checks["straps"]
+        if record["gds"] != digest or record["rule"] != "TM2.bR":
+            return ["TM2.bR: other GDS or rule"]
+        return [f"TM2.bR broken at {place['box']}" for place in record["places"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        return ["TM2.bR: not checked"]
+
+
+def maximal_results(run_dir: Path) -> dict[str, tuple[object, bool]]:
+    """Required and recommended rules of the second deck, counted apart."""
+    names = "KLayout second deck", "Second deck, recommended rules"
+    try:
+        checks = json.loads((run_dir / "final" / "chip_checks.json").read_text())
+        (gds,) = (run_dir / "final" / "gds").glob("*.gds")
+        with gds.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+        record = checks["maximal"]
+        counts, found = record["rules"], record["violations"]
+        soft = set(record["recommended"])
+        if record["gds"] != digest:
+            return {name: ("other GDS", False) for name in names}
+        if (
+            record["problems"]
+            or len(counts) != MAXIMAL_RULES
+            or len(soft) != MAXIMAL_RECOMMENDED
+            or not soft <= set(counts)
+        ):
+            return {name: ("incomplete", False) for name in names}
+        # A rule counts as broken if either the log or the report says so.
+        broken = {rule for rule in counts if counts[rule] != 0 or found.get(rule)}
+        broken |= set(found) | set(MAXIMAL_EXCEPTIONS)
+    except (OSError, ValueError, KeyError, TypeError):
+        return {name: (None, False) for name in names}
+    results = {}
+    for name, rules in zip(names, (broken - soft, broken & soft)):
+        bad = sorted(
+            rule
+            for rule in rules
+            if not found.get(rule) or found[rule] != MAXIMAL_EXCEPTIONS.get(rule)
+        )
+        value = f"violated: {', '.join(bad)}" if bad else 0
+        if rules and not bad:
+            value = f"accepted: {', '.join(sorted(rules))}"
+        results[name] = (value, not bad)
+    return results
+
+
 def reduced_magic_drc(run_dir: Path) -> tuple[object, bool]:
     """Magic's DRC with the SRAMs as outlines, on the final GDS."""
     try:
@@ -339,6 +399,13 @@ def main(run_dir: str, reduced_magic: bool = False) -> int:
     if is_chip(Path(run_dir)):
         for name, (value, ok) in layout_problems(Path(run_dir), metrics).items():
             report(name, value, ok)
+        for name, (value, ok) in maximal_results(Path(run_dir)).items():
+            report(name, value, ok)
+            exceptions |= str(value).startswith("accepted")
+        problems = strap_problems(Path(run_dir))
+        for problem in problems:
+            print(f"      {problem}")
+        report("Power straps, recommended rule", len(problems), not problems)
 
     for kind in ("setup", "hold"):
         for corner in CORNERS:
