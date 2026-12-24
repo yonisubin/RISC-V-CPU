@@ -119,7 +119,9 @@ def join(names, files, out):
     sf.write(out / "voice.wav", np.concatenate(audio), RATE)
     (out / "video.srt").write_text("".join(f"{i}\n{stamp(a)} --> {stamp(b)}\n{x}\n\n" for i, (a, b, x) in enumerate(subs, 1)))
     (out / "chapters.txt").write_text("\n".join(chapters) + "\n")
-    (out / "list.txt").write_text("".join(f"file '{f.resolve()}'\n" for f in files))
+    # A clip's own sound is a little longer than its picture; without the durations
+    # those gaps add up and the picture falls behind the voice.
+    (out / "list.txt").write_text("".join(f"file '{f.resolve()}'\nduration {seconds(f):.6f}\n" for f in files))
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", out / "list.txt", "-i", out / "voice.wav", "-i", out / "chapters.txt",
                     "-map", "0:v", "-map", "1:a", "-map_metadata", "2", "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5", "-ar", "48000", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out / "video.mp4"], check=True)
     print(f"{out / 'video.mp4'}: {int(t // 60)} min {t % 60:.0f} s")
