@@ -50,7 +50,7 @@ def outside(lines, skip: tuple[int, int]):
 def compare(name: str, elf: Path, args, interrupts: bool = False, seed: int = 1) -> Result:
     dut_log = elf.with_suffix(".log")
     dut = subprocess.run(
-        [args.sim, "--max-cycles", "5000000", "--log", dut_log, "--mmio-wait", "--seed", str(seed),
+        [args.sim, "--max-cycles", "500000", "--log", dut_log, "--mmio-wait", "--seed", str(seed),
          *["--irqs"] * interrupts, elf],
         capture_output=True, text=True,
     )  # fmt: skip
@@ -78,7 +78,8 @@ def compare(name: str, elf: Path, args, interrupts: bool = False, seed: int = 1)
     if interrupts and result.interrupts <= 0:
         result.error = "no interrupt was taken"
         return result
-    dut_log.unlink()
+    if not args.keep_logs:
+        dut_log.unlink()
     return result
 
 
@@ -141,6 +142,7 @@ def main() -> int:
     p.add_argument("--blocks", type=int, default=400)
     p.add_argument("--iterations", type=int, default=20)
     p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--keep-logs", action="store_true", help="keep the core's traces in build/lockstep")
     p.add_argument("elf", type=Path, nargs="*", help="compare these programs instead")
     args = p.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)

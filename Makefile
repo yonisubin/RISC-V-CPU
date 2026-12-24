@@ -14,7 +14,7 @@ HARNESS := tb/sim/sim_main.cpp tb/sim/elf_loader.h
 SIM     := $(BUILD)/sim/Vtb_top
 SIM_REF := $(BUILD)/sim-ref/Vtb_top
 
-.PHONY: all lint unit sim smoke isa traps interrupts lockstep mutate soc synth test gds-smoke clean
+.PHONY: all lint unit sim smoke isa traps interrupts lockstep mutate coverage soc synth test gds-smoke clean
 all: lint test
 
 lint:
@@ -73,6 +73,13 @@ SEED ?= 1
 lockstep: $(SIM)
 	python3 tests/lockstep/run.py --cc $(CROSS)gcc --sim $(SIM) --instructions $(N) --seed $(SEED)
 
+# Fails if the random programs executed any hazard case fewer than 10 times
+coverage: $(SIM)
+	rm -f $(BUILD)/lockstep/seed*.log
+	python3 tests/lockstep/run.py --cc $(CROSS)gcc --sim $(SIM) --instructions $(N) --seed $(SEED) --keep-logs
+	python3 tests/random/coverage.py --m --csr $(BUILD)/lockstep/seed*.log
+	rm -f $(BUILD)/lockstep/seed*.log
+
 # Plants bugs in copies of the design and checks that the tests notice
 mutate:
 	python3 tests/mutation/run.py
@@ -81,7 +88,7 @@ mutate:
 soc:
 	python3 -m pytest -q -n 2 tb/soc/test_soc.py
 
-test: unit soc smoke isa traps interrupts lockstep
+test: unit soc smoke isa traps interrupts coverage
 
 # Counter from RTL to GDSII; fails if any timing, DRC, LVS or antenna check does.
 gds-smoke:
