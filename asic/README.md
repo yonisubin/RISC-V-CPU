@@ -115,13 +115,25 @@ not finished, and says so in its result. The reduced run does not check:
 - the spacing between the chip's wires and the real shapes in the SRAMs. It only
   checks the spacing to the outline.
 
-KLayout's DRC checks both, with IHP's full rule deck. The full Magic run should
+KLayout's DRC checks both, with the rules of `ihp-sg13g2.drc` (see below). The full Magic run should
 finish, without violations, before a tape-out.
 
 LibreLane exits with 0 and may count 0 violations even when Magic is killed
 halfway. `magic_done.py` therefore accepts a Magic DRC or extraction only if Magic
 wrote its last message, and if its log, its report and the metric give the same
 number. All scripts here that use such a result apply it.
+
+## KLayout's rule decks
+
+IHP has several DRC decks for KLayout. `chip/klayout_drc.py` runs all tables of
+`ihp-sg13g2.drc`, the deck LibreLane uses, without the recommended rules. LibreLane
+runs `density.drc` and `antenna.drc` as steps of their own.
+
+`sg13g2_maximal.drc` is a separate deck. 270 of its 272 rules are in none of the
+others, among them minimum metal areas, contact enclosures and rules for wells,
+latch-up and the seal ring. LibreLane does not
+run it, and neither do the scripts here. IHP's own `run_drc.py` runs it unless told
+not to. A pass of `check_signoff.py` says nothing about these rules.
 
 ## Recommended rules
 
