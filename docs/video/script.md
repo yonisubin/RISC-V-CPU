@@ -3,7 +3,7 @@
 The whole project explained, from a single switch to a checked chip layout, for someone who
 knows what voltage, current, resistance and capacitance are, and nothing about processors.
 
-- **Length:** about 36 minutes (5,410 spoken words at 150 per minute), in seven parts.
+- **Length:** about 37 minutes (5,620 spoken words at 150 per minute), in seven parts.
   Each part ends at a natural break, so it can also be released as a series.
 - **Format:** each scene has the **narration**, to be read as written, and the **picture**
   that goes with it. The times are for the narration alone. Text in `code style` appears on
@@ -21,7 +21,7 @@ knows what voltage, current, resistance and capacitance are, and nothing about p
 | 4. Writing the hardware: RTL | 15–17 |
 | 5. Testing | 18–22 |
 | 6. From text to silicon: layout and routing | 23–30 |
-| 7. Where it stands | 31 |
+| 7. Your turn | 31–32 |
 
 # Part 1: The basics
 
@@ -647,6 +647,11 @@ Today there are fifty planted bugs on the list, and the tests catch every one.
 In none of these cases was the real design wrong. But if it had been, we wouldn't have known. That's the reason
 to test the tests.
 
+But all of these tests use examples, even if there are millions of them. One last check doesn't. A tool treats the
+processor as a mathematical formula, and searches every possible program, value and interruption for one that breaks a
+rule. There are sixty-two rules, and it found nothing. It does have limits. For most rules, it only looks at the first
+fourteen ticks after starting. And the arithmetic inside multiplication and division is left to the other tests.
+
 All of this runs automatically. Every change to the design triggers the checks, with a million random
 instructions. Every night there are ten million more, always with new programs.
 
@@ -656,6 +661,8 @@ instructions. Every night there are ten million more, always with new programs.
 - Another cut, and silence: `missed`. The missing case is added to the random programs; replay: `caught`.
 - Scoreboard: `49 planted`, `46 caught`, `2 harmless`, `1 bad test, fixed`. Then: `today: 50 of 50`.
 - A test with its light painted green on the glass; peel it off.
+- A wide field of dots, a few of them lit: `examples`. Then the whole field lights up: `every program, for the first few ticks`.
+  `62 rules, 0 broken`. Below, dimmer: `most rules: 14 ticks`, `not inside × and ÷`.
 - A calendar: every change, every night.
 
 ## 22. How fast is it? (0:30)
@@ -875,9 +882,38 @@ every change, so we know the path itself still works.
 
 - *To follow with the narration.*
 
-# Part 7: Where it stands
+# Part 7: Your turn
 
-## 31. What was done, and what's left (1:15)
+## 31. Building it yourself (1:25)
+
+**Narration**
+
+Everything you've seen is in the project's repository, and you can repeat all of it on an ordinary computer
+running Linux.
+
+One script installs every tool, at exactly the versions used here. One command runs the tests. Another compiles
+a C program and runs it on the processor. Two more turn the processor into gates, and take the counter all the
+way to a finished layout.
+
+But if you want to understand it, build your own, in the same order. Start with the counter, and take it all the way to a
+layout. Then write the small blocks: the arithmetic unit, the registers, the decoder. Test each one alone before you go on.
+Connect them into a processor that does everything in one step, and get the official tests to pass.
+
+Only then cut it into five stages. Add forwarding, then the waits, then the guessing. Compare it with Spike from the first
+day, because that's what will find your mistakes. Then add interruptions, multiplication and the devices. And plant
+some bugs, to see whether your tests are any good.
+
+At each step, you have something that works, and a test that proves it. That's the real method here, and it's worth more
+than any single trick in the design.
+
+**Picture**
+
+- Terminal, one command per sentence: `tools/setup.sh`, `make lint test`, `make run-hello`, `make synth`, `make gds-smoke`.
+- A staircase of ten steps, each with its test beside it: `counter → layout`, `blocks → unit tests`, `one-step processor →
+  riscv-tests`, `five stages → Spike`, `forwarding, waits, guessing → random programs`, `interruptions → trap tests`,
+  `multiply and divide → rv32um`, `devices and boot → hello world`, `planted bugs → all caught`, `layout → sign-off`.
+
+## 32. What was done, and what's left (1:15)
 
 **Narration**
 
@@ -885,12 +921,12 @@ Let's put the whole journey in order.
 
 First came the specification, and a counter that proved the tools. Then a simple processor that did everything in one step. Then the
 pipeline, compared with a trusted model almost from the start. Interruptions, multiplication and division followed. Then the memories and
-devices around it, the boot program, and the moment it said hello world. Then the speed tests, the certification tests, and ten
-million random instructions. And then the layout, which sent us back to improve the design.
+devices around it, the boot program, and the moment it said hello world. Then the speed tests, the certification tests, ten
+million random instructions and the mathematical check. And then the layout, which sent us back to improve the design.
 
-What's left? A mathematical check, which covers every possible input for each instruction instead of a large sample. The layout of the full
-chip, with its memories and pads, through all the final checks. And one more simulation, this time of the finished gates instead of the
-text. After that, it's ready to go to a factory.
+What's left? A deeper run of the mathematical check, further from the start. The layout of the full chip, with its memories and pads,
+through all the final checks. And one more simulation, this time of the finished gates instead of the text. After that, it's ready to go
+to a factory.
 
 Look back at what it's made of. Switches make gates. Gates add. Flip-flops remember, and a clock keeps them in step. Instructions tell them
 what to do, and a pipeline keeps every part busy. There's no point where it suddenly turns into a computer. It's switches all the way up.
@@ -898,7 +934,7 @@ what to do, and a pipeline keeps every part busy. There's no point where it sudd
 **Picture**
 
 - The milestone ladder from scene 4, lighting up rung by rung as each is named. Rungs 3 and 8 stay half lit.
-- Checklist: `mathematical check: open`, `full chip layout: open`, `simulation of the finished gates: open`.
+- Checklist: `deeper mathematical check: open`, `full chip layout: open`, `simulation of the finished gates: open`.
 - Pull back from a single switch, through the adder and the pipeline, to the whole floor plan. End on the terminal: `hello world`.
 
 ## Facts and sources
@@ -920,6 +956,7 @@ Check these again before recording. **Will change** marks figures that depend on
 | 19 | 127, 56, 105 and 14 | `docs/results.md`, M4 and M5 |
 | 20 | 268 programs, 10,041,336 instructions; 72 cases | `docs/results.md`, M3 |
 | 21 | 49 planted, 46 caught; today 50 of 50 | `docs/results.md`, M2, M4 and "Repeated on the final chip RTL" |
+| 21 | Formal: 62 of 62 checks; depth 14 cycles for most, 20 and 28 for the rest; multiplier and divider replaced by stand-ins | `docs/results.md`, `tests/formal/README.md`. **Will change** when the depth-20 run ends |
 | 21 | Every change, every night | `.github/workflows/`. Nightly also runs the certification tests |
 | 22 | About 1.3 ticks per instruction | 1.31 on both CoreMark and Dhrystone, `docs/results.md`, M7 |
 | 22 | 66 times a VAX-11/780 | 1.33 DMIPS/MHz × 50 MHz; that machine defines 1 DMIPS. `docs/results.md`, M7 |
@@ -931,7 +968,8 @@ Check these again before recording. **Will change** marks figures that depend on
 | 27 | The router that never finished | `docs/decisions.md`, Flow notes |
 | 28 | 8.6 ns; the four-part multiplier; the address adder | Decisions 20 and 21 |
 | 26 | Processor: 328 clock buffers | Trial layout of the core alone at commit 722ba2f, with `asic/core_layout/` from the same branch. **Will change** |
-| 31 | Three things open | Milestones M3 and M8 in `docs/SPEC.md`. **Will change** |
+| 31 | Commands | `README.md`; `Makefile`; Ubuntu 24.04 |
+| 32 | Three things open | Milestones M3 and M8 in `docs/SPEC.md`. **Will change** |
 
 **Simplified on purpose**
 
