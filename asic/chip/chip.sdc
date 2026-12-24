@@ -21,6 +21,10 @@ set_load 10 $out_pads
 # The synchronised reset to all other flip-flops stays checked.
 set_false_path -from [get_ports rst_n_pad]
 
+# The UART and GPIO inputs are asynchronous too, and reach only the first
+# flip-flop of a two-stage synchroniser each. Setup from these pads is checked.
+set_false_path -hold -from [get_ports {uart_rx_pad gpio_pad[*]}]
+
 set_max_fanout $::env(MAX_FANOUT_CONSTRAINT) [current_design]
 set_timing_derate -early [expr {1 - $::env(TIME_DERATING_CONSTRAINT) / 100.0}]
 set_timing_derate -late [expr {1 + $::env(TIME_DERATING_CONSTRAINT) / 100.0}]
