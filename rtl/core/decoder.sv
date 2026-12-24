@@ -6,7 +6,7 @@ module decoder
     output ctrl_t        ctrl_o
 );
 
-  // RV32I major opcodes, instr[6:0].
+  // RV32IM major opcodes, instr[6:0].
   localparam logic [6:0] LOAD = 7'b0000011;
   localparam logic [6:0] MISC_MEM = 7'b0001111;
   localparam logic [6:0] OP_IMM = 7'b0010011;
@@ -114,6 +114,12 @@ module decoder
         c.uses_rs1 = 1'b1;
         c.uses_rs2 = 1'b1;
         c.rd_we    = 1'b1;
+        if (funct7 == 7'b0000001) begin
+          legal    = 1'b1;
+          c.alu_op = ALU_ADD;
+          c.mul    = !funct3[2];
+          c.div    = funct3[2];
+        end
       end
 
       MISC_MEM: begin
@@ -123,9 +129,19 @@ module decoder
       end
 
       SYSTEM: begin
-        legal    = instr_i[31:21] == '0 && instr_i[19:7] == '0;
-        c.ecall  = !instr_i[20];
-        c.ebreak = instr_i[20];
+        if (funct3 == 3'b000) begin
+          c.ecall  = instr_i[31:20] == 12'h000;
+          c.ebreak = instr_i[31:20] == 12'h001;
+          c.mret   = instr_i[31:20] == 12'h302;
+          c.wfi    = instr_i[31:20] == 12'h105;
+          legal    = instr_i[19:7] == '0 && (c.ecall || c.ebreak || c.mret || c.wfi);
+        end else begin
+          // Whether the CSR exists and may be written is checked in EX.
+          legal      = funct3 != 3'b100;
+          c.csr      = 1'b1;
+          c.uses_rs1 = !funct3[2];
+          c.rd_we    = 1'b1;
+        end
       end
 
       default: ;

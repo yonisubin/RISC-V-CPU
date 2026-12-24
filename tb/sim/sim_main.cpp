@@ -1,5 +1,8 @@
 // Simulator entry point: fills the memories with random data, loads an ELF and
-// runs it until it writes to `tohost`, traps or runs out of cycles.
+// runs it until it writes to `tohost` or runs out of cycles. With --stop-on-trap
+// it also ends at the first trap; the reference core cannot take traps and always
+// stops there. Nonzero words written to `sim_console`, if the program has that
+// symbol, are printed as characters.
 //
 // Exit codes: 0 program passed, 1 program reported failure, 2 bad usage or
 // input, 3 unexpected trap, 4 timeout.
@@ -12,6 +15,13 @@
 #include "Vtb_top___024root.h"
 #include "elf_loader.h"
 #include "verilated.h"
+
+// Path to the RAM arrays, which differs between the two tb_top versions.
+#ifdef REFERENCE_CORE
+#define RAM(name) rootp->tb_top__DOT__##name##__DOT__mem
+#else
+#define RAM(name) rootp->tb_top__DOT__u_mem__DOT__##name##__DOT__mem
+#endif
 #if VM_TRACE
 #include "verilated_vcd_c.h"
 #endif
@@ -45,8 +55,43 @@ class Sim {
     settle();
   }
 
+  // The shadow memory is changed only by retired stores. Comparing it with the
+  // real RAMs exposes a store that should not have happened, or went missing.
+  void start_shadow() {
+    shadow_.assign(imem(), imem() + kMemBytes / 4);
+    shadow_.insert(shadow_.end(), dmem(), dmem() + kMemBytes / 4);
+  }
+
+  void shadow_store(uint32_t addr, uint32_t be, uint32_t data) {
+    uint32_t mask = 0;
+    for (int i = 0; i < 4; i++)
+      if (be >> i & 1) mask |= 0xffu << (8 * i);
+    uint32_t& w = shadow_[(addr >= kDmemBase ? kMemBytes / 4 : 0) + ((addr & (kMemBytes - 1)) >> 2)];
+    w = (w & ~mask) | (data & mask);
+  }
+
+  bool memory_matches_shadow(const char* elf) {
+    for (uint32_t i = 0; i < 2 * kMemBytes / 4; i++) {
+      const bool d = i >= kMemBytes / 4;
+      const uint32_t idx = d ? i - kMemBytes / 4 : i, got = (d ? dmem() : imem())[idx];
+      if (got == shadow_[i]) continue;
+      printf("FAIL    %s: memory at 0x%08x is 0x%08x, retired stores give 0x%08x\n", elf,
+             (d ? kDmemBase : kImemBase) + 4 * idx, got, shadow_[i]);
+      return false;
+    }
+    return true;
+  }
+
   // Outputs for the current cycle, sampled before the next rising edge.
   const Vtb_top& out() const { return *top_; }
+
+  // Applies to the current cycle, so call this before looking at out().
+  void drive(bool mmio_wait, uint32_t irq) {
+    if (top_->mmio_wait_i == mmio_wait && top_->irq_i == irq) return;
+    top_->mmio_wait_i = mmio_wait;
+    top_->irq_i = irq;
+    top_->eval();
+  }
 
   void tick() {
     top_->clk_i = 1;
@@ -82,8 +127,8 @@ class Sim {
     snprintf(b, sizeof b, "0x%08x", v);
     return b;
   }
-  IData* imem() { return &top_->rootp->tb_top__DOT__u_imem__DOT__mem[0]; }
-  IData* dmem() { return &top_->rootp->tb_top__DOT__u_dmem__DOT__mem[0]; }
+  IData* imem() { return &top_->RAM(u_imem)[0]; }
+  IData* dmem() { return &top_->RAM(u_dmem)[0]; }
 
   void step() {
     top_->eval();
@@ -93,6 +138,7 @@ class Sim {
     ctx_.timeInc(10);
   }
 
+  std::vector<uint32_t> shadow_;
   VerilatedContext ctx_;
   std::unique_ptr<Vtb_top> top_;
 #if VM_TRACE
@@ -123,7 +169,12 @@ int main(int argc, char** argv) {
   const char *elf = nullptr, *vcd = nullptr, *log = nullptr;
   uint32_t seed = 1;
   uint64_t max_cycles = 1000000;
-  bool usage = false;
+  bool usage = false, mmio_wait = false, irqs = false;
+#ifdef REFERENCE_CORE
+  bool stop_on_trap = true;
+#else
+  bool stop_on_trap = false;
+#endif
   for (int i = 1; i < argc; i++) {
     const std::string a = argv[i];
     const bool has_value = i + 1 < argc;
@@ -131,12 +182,18 @@ int main(int argc, char** argv) {
     else if (a == "--log" && has_value) log = argv[++i];
     else if (a == "--seed" && has_value) seed = strtoul(argv[++i], nullptr, 0);
     else if (a == "--max-cycles" && has_value) max_cycles = strtoull(argv[++i], nullptr, 0);
+    else if (a == "--stop-on-trap") stop_on_trap = true;
+    else if (a == "--mmio-wait") mmio_wait = true;
+    else if (a == "--irqs") irqs = true;
     else if (a[0] != '-' && !elf) elf = argv[i];
     else usage = true;
   }
   if (!elf || usage) {
     fprintf(stderr,
-            "usage: %s [--seed N] [--max-cycles N] [--log FILE] [--vcd FILE] program.elf\n",
+            "usage: %s [--seed N] [--max-cycles N] [--log FILE] [--vcd FILE] [--stop-on-trap]\n"
+            "       [--mmio-wait] [--irqs] program.elf\n"
+            "  --mmio-wait  random wait states on peripheral accesses\n"
+            "  --irqs       interrupts at random times, each held until it is taken\n",
             argv[0]);
     return 2;
   }
@@ -147,37 +204,56 @@ int main(int argc, char** argv) {
     const auto sym = img.symbols.find("tohost");
     if (sym == img.symbols.end()) throw std::runtime_error("program has no `tohost` symbol");
     const uint32_t tohost = sym->second;
+    const auto con = img.symbols.find("sim_console");
+    const bool has_console = con != img.symbols.end();
+    const uint32_t console = has_console ? con->second : 0;
 
     Sim sim(seed, vcd);
     for (auto [addr, v] : img.bytes) sim.poke(addr, v);
     sim.settle();
+    sim.start_shadow();
 
     std::unique_ptr<FILE, int (*)(FILE*)> logf(log ? fopen(log, "w") : nullptr, fclose);
     if (log && !logf) throw std::runtime_error(std::string("cannot write ") + log);
 
     uint64_t retired = 0;
+    std::mt19937 rng(seed + 1);
+    uint32_t irq = 0;
     for (uint64_t cycle = 1; cycle <= max_cycles; cycle++, sim.tick()) {
       const Vtb_top& o = sim.out();
+      if (irqs && rng() % 64 == 0) irq |= 1u << rng() % 3;
+      if (mmio_wait || irqs) sim.drive(mmio_wait && rng() % 2, irq);
+      // mcause 3, 7 and 11 are bits 0, 1 and 2 of irq_i
+      if (o.trap_o && o.trap_irq_o) irq &= ~(1u << o.trap_cause_o / 4);
       if (o.trap_o) {
         if (o.retire_o || o.retire_rd_we_o || o.retire_mem_we_o) {
           printf("FAIL    %s: trapping instruction at pc 0x%08x changes state\n", elf,
                  o.retire_pc_o);
           return 1;
         }
-        printf("TRAP    %s: cause %u at pc 0x%08x, instruction 0x%08x\n", elf, o.trap_cause_o,
-               o.retire_pc_o, o.retire_instr_o);
+        if (!stop_on_trap) continue;
+        const uint32_t cause = o.trap_cause_o, pc = o.retire_pc_o, instr = o.retire_instr_o;
+        for (int i = 0; i < 5; i++) sim.tick();  // let any stray store land
+        if (!sim.memory_matches_shadow(elf)) return 1;
+        printf("TRAP    %s: cause %u at pc 0x%08x, instruction 0x%08x\n", elf, cause, pc, instr);
         return 3;
       }
       if (!o.retire_o) continue;
       retired++;
       if (logf) log_retire(logf.get(), o);
+      if (o.retire_mem_we_o && (o.retire_mem_addr_o & ~kDmemBase) < kMemBytes)
+        sim.shadow_store(o.retire_mem_addr_o, o.retire_mem_be_o, o.retire_mem_wdata_o);
+      if (has_console && o.retire_mem_we_o && o.retire_mem_addr_o == console && o.retire_mem_wdata_o)
+        putchar(o.retire_mem_wdata_o & 0xff);
       if (o.retire_mem_we_o && o.retire_mem_addr_o == tohost && o.retire_mem_wdata_o) {
         // riscv-tests convention: 1 is a pass, otherwise (test number << 1) | 1
         const uint32_t v = o.retire_mem_wdata_o;
+        sim.tick();  // the single-cycle core writes at the coming edge
+        if (!sim.memory_matches_shadow(elf)) return 1;
         if (v == 1) printf("PASS    %s", elf);
         else printf("FAIL    %s: test %u", elf, v >> 1);
-        printf(" (%llu instructions, %llu cycles)\n", (unsigned long long)retired,
-               (unsigned long long)cycle);
+        printf(" (%llu instructions, %llu cycles, CPI %.3f)\n", (unsigned long long)retired,
+               (unsigned long long)cycle, double(cycle) / double(retired));
         return v == 1 ? 0 : 1;
       }
     }
