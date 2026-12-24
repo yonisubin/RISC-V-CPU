@@ -3,6 +3,8 @@
 
   tests/gate/run.py                          synthesise soc, run everything
   tests/gate/run.py --netlist chip.nl.v      a netlist from the layout flow
+  tests/gate/run.py --signoff --netlist RUN  the milestone gate, on the final
+                                             netlist of a routed LibreLane run
 
 `icarus` starts every flip-flop at X, so anything that depends on a state that
 reset does not set shows up. `verilator` starts them at random values and is
@@ -10,10 +12,18 @@ fast enough for the full C hello. Simulation is zero-delay: this says nothing
 about timing. The PDK models are used with two mechanical changes, made in the
 build directory: see cell_models().
 
+To run the sign-off elsewhere, copy the netlist file and give its checksum, taken
+where the layout was made, with --sha256; it replaces the checks on the run
+directory. That machine needs a checkout of this repository, the tools from
+`tools/setup.sh sim asic` (of `asic`, only the PDK is used) and Icarus Verilog:
+`apt-get install iverilog`; version 12.0 is what this was written with. Set
+RV_TOOLS if the tools are not in /opt/rv.
+
 The netlist must be flat. Its top must be `soc`, or `chip` with the pads.
 """
 
 import argparse
+import hashlib
 import os
 import re
 import subprocess
@@ -128,7 +138,9 @@ FLOP = r"sg13g2_dfrbpq?_\d\s+(\\\S+\s|\w+)\s*\([^;]*?;"
 
 
 def pin(cell, name):
-    return " ".join(re.search(rf"\.{name}\s*\(([^)]*)\)", cell).group(1).split())
+    """The net on a pin, or an empty string if the pin is open."""
+    found = re.search(rf"\.{name}\s*\(([^)]*)\)", cell)
+    return " ".join(found.group(1).split()) if found else ""
 
 
 def flop_checks(netlist):
@@ -136,13 +148,15 @@ def flop_checks(netlist):
     drivers = {}  # net: input of the buffer that drives it, or None for a tie cell
     for m in re.finditer(r"sg13g2_(buf|dlygate4sd\d|tiehi)_?\d*\s+(?:\\\S+\s|\w+)\s*\([^;]*?;", netlist):
         tie = m.group(1) == "tiehi"
-        drivers[pin(m.group(0), "L_HI" if tie else "X")] = None if tie else pin(m.group(0), "A")
+        output = pin(m.group(0), "L_HI" if tie else "X")
+        if output:  # clock tree loads have none
+            drivers[output] = None if tie else pin(m.group(0), "A")
     flops, fixed = [], []
     for m in re.finditer(FLOP, netlist):
         name, net = m.group(1), pin(m.group(0), "RESET_B")
         while drivers.get(net):
             net = drivers[net]
-        (fixed if net == "1'b1" or drivers.get(net, "") is None else flops).append((name, pin(m.group(0), "Q")))
+        (fixed if net in ("1'b1", "") or drivers.get(net, "") is None else flops).append((name, pin(m.group(0), "Q")))
     # The macro version of sram_wrap has a bank select of three bits without a
     # reset per RAM: no read data is used before a read has set it.
     if len(fixed) != (6 if SRAM in netlist else 0):
@@ -252,17 +266,17 @@ class Job:
             self.expect(b"K")
 
 
-def programs(args, out):
+def programs(args, tests, out):
     out.mkdir(parents=True, exist_ok=True)
     jobs = []
-    if "hello" in args.tests:
+    if "hello" in tests:
         elf = compile_asm(HERE / "hello.S", out / "hello.elf")
         job = Job("hello", elf, symbol(elf, "tohost"), 3_000_000)
         job.expect(b"R")
         job.load(elf)
         job.expect(SMALL_TEXT)
         jobs.append(job)
-    if "hello-c" in args.tests:
+    if "hello-c" in tests:
         # As tb/soc/test_soc.py builds it: 16 clocks per bit.
         sh("make", "-f", "sw/sw.mk", "hello", "SW_CONSOLE=uart", f"BUILD={out}", f"SW_CPU_HZ={FAST_DIV}000000",
            "SW_OPT=-O2 -DUART_BAUD=1000000")  # fmt: skip
@@ -275,9 +289,9 @@ def programs(args, out):
         job.load(elf.with_suffix(".bin"))
         job.expect(FULL_TEXT)
         jobs.append(job)
-    if "isa" in args.tests:
-        for suite, tests in ISA.items():
-            for test in tests:
+    if "isa" in tests:
+        for suite, names in ISA.items():
+            for test in names:
                 flags = [] if test in IN_IMEM else ["-Wl,--defsym=DATA_BASE=0x10000000"]
                 src = args.riscv_tests / "isa"
                 elf = compile_asm(src / suite / f"{test}.S", out / f"{suite}-{test}.elf",
@@ -340,34 +354,16 @@ def run(sim, out, job, seed):
     return len(verdict) == 1 and verdict[0].startswith("PASS")
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--netlist", type=Path, help="default: synthesise rtl/ now")
-    p.add_argument("--sim", choices=["icarus", "verilator"], default="verilator")
-    p.add_argument("--tests", nargs="+", choices=["hello", "hello-c", "isa"], help="default: all; no hello-c in icarus")
-    p.add_argument("--only", nargs="+", help="run only the ISA tests with these names, e.g. rv32um-div")
-    p.add_argument("--seeds", type=int, default=1)
-    p.add_argument("--fault", nargs="+", help="plant these faults (no-reset, reset:N, gate:N), one at a time; each must be caught")
-    p.add_argument("--riscv-tests", type=Path, default=RV_TOOLS / "src/riscv-tests")
-    p.add_argument("--env", type=Path, help="riscv-test-env checkout, default: the one in riscv-tests")
-    p.add_argument("--out", type=Path, default=ROOT / "build/gate")
-    p.add_argument("-j", type=int, default=1, help="processes")
-    args = p.parse_args()
-    args.out = args.out.resolve()
-    args.env = args.env or args.riscv_tests / "env"
-    args.tests = args.tests or (["hello", "isa"] if args.sim == "icarus" else ["hello", "hello-c", "isa"])
-    os.environ["PATH"] = f"{RV_TOOLS}/venv/bin:{os.environ['PATH']}"
-
-    if not args.netlist:
-        args.netlist = args.out / "soc.nl.v"
-        log = sh(RV_TOOLS / "venv/bin/python3", HERE / "synth.py", args.netlist)
-        (args.out / "synth.log").write_text(log)
-    print(f"netlist {args.netlist}, {args.sim}", flush=True)
-    jobs = programs(args, args.out / "programs")
+def simulate(args):
+    """Runs the selected tests in one simulator; returns the exit code."""
+    tests = args.tests or (["hello", "isa"] if args.sim == "icarus" else ["hello", "hello-c", "isa"])
+    print(args.sim, flush=True)
+    jobs = programs(args, tests, args.out / "programs")
     if args.only:
+        missing = set(args.only) - {j.name for j in jobs}
+        if missing:
+            sys.exit(f"no such test: {', '.join(sorted(missing))}")
         jobs = [j for j in jobs if j.name in args.only]
-    if not jobs:
-        sys.exit("no tests selected")
 
     def run_all(out, fault=None):
         sim = build(args, out, fault) + ["+no_reset"] * (fault == "no-reset")
@@ -390,6 +386,69 @@ def main():
         missed += not caught
         print(f"{fault}: {'caught' if caught else 'MISSED'}")
     return 1 if missed else 0
+
+
+def routed_netlist(run):
+    """The final netlist of a LibreLane run. A run that stopped early also has a
+    `final` directory, so check that it was routed and that nothing is newer."""
+    steps = sorted((d for d in run.iterdir() if re.match(r"\d+-", d.name)), key=lambda d: int(d.name.split("-")[0]))
+    if not any("detailedrouting" in d.name for d in steps):
+        sys.exit(f"{run} has no detailed routing")
+    final = list((run / "final/nl").glob("*.nl.v"))
+    if len(final) != 1:
+        sys.exit(f"{run} has no final netlist")
+    last = [n for d in steps for n in d.glob("*.nl.v")][-1]
+    if last.read_bytes() != final[0].read_bytes():
+        sys.exit(f"{final[0]} is not the netlist of the last step, {last}")
+    return final[0]
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--netlist", type=Path, help="netlist, or a finished LibreLane run directory; default: synthesise rtl/ now")
+    p.add_argument("--signoff", action="store_true", help="everything in verilator from two random states, then two tests in icarus")
+    p.add_argument("--sha256", help="expected checksum of the netlist; --signoff needs it when given a file")
+    p.add_argument("--sim", choices=["icarus", "verilator"], default="verilator")
+    p.add_argument("--tests", nargs="+", choices=["hello", "hello-c", "isa"], help="default: all; no hello-c in icarus")
+    p.add_argument("--only", nargs="+", help="run only the ISA tests with these names, e.g. rv32um-div")
+    p.add_argument("--seeds", type=int, default=1)
+    p.add_argument("--fault", nargs="+", help="plant these faults (no-reset, reset:N, gate:N), one at a time; each must be caught")
+    p.add_argument("--riscv-tests", type=Path, default=RV_TOOLS / "src/riscv-tests")
+    p.add_argument("--env", type=Path, help="riscv-test-env checkout, default: the one in riscv-tests")
+    p.add_argument("--out", type=Path, default=ROOT / "build/gate")
+    p.add_argument("-j", type=int, default=1, help="processes")
+    args = p.parse_args()
+    args.out = args.out.resolve()
+    args.env = args.env or args.riscv_tests / "env"
+    os.environ["PATH"] = f"{RV_TOOLS}/venv/bin:{os.environ['PATH']}"
+
+    if args.signoff and (args.fault or args.only or args.tests):
+        p.error("--signoff runs a fixed set of tests")
+    if args.signoff and not (args.netlist and (args.netlist.is_dir() or args.sha256)):
+        p.error("--signoff needs --netlist with a run directory, or with a file and --sha256")
+    if not args.netlist:
+        args.netlist = args.out / "soc.nl.v"
+        log = sh(RV_TOOLS / "venv/bin/python3", HERE / "synth.py", args.netlist)
+        (args.out / "synth.log").write_text(log)
+    elif args.netlist.is_dir():
+        args.netlist = routed_netlist(args.netlist.resolve())
+    # Work on a copy, so that a flow still running cannot change it half way.
+    data = args.netlist.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    print(f"netlist {args.netlist}\nsha256  {digest}", flush=True)
+    if args.sha256 and args.sha256.lower() != digest:
+        sys.exit(f"wrong netlist: expected sha256 {args.sha256}")
+    args.out.mkdir(parents=True, exist_ok=True)
+    args.netlist = args.out / "input.nl.v"
+    args.netlist.write_bytes(data)
+    if not args.signoff:
+        return simulate(args)
+    args.sim, args.seeds = "verilator", 2
+    failed = simulate(args)
+    args.sim, args.seeds, args.tests, args.only = "icarus", 1, ["isa"], ["rv32ui-add", "rv32um-mul"]
+    failed |= simulate(args)
+    print(f"gate-level sign-off: {'FAIL' if failed else 'PASS'}")
+    return failed
 
 
 if __name__ == "__main__":
