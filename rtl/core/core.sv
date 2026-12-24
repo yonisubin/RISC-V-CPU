@@ -302,11 +302,14 @@ module core
   assign ok_ex = id_ex_q.valid && !id_ex_q.exc && !older_exc;
 
   logic [31:0] mul_result, div_result, csr_rdata, mepc;
-  logic div_done, csr_illegal, csr_wait, wfi_wake, wfi_wake_q, mul_ready_q;
+  logic div_done, csr_illegal, csr_wait, wfi_wake, wfi_wake_q, mul_busy_q, mul_ready_q;
 
-  // A multiply takes two cycles. The first stores the forwarded operands in
-  // id_ex_q, as every stall does; the second multiplies from there.
+  // A multiply takes three cycles. The first stores the forwarded operands in
+  // id_ex_q, as every stall does, where they stay. The second forms the partial
+  // products from there and the third adds them up.
   mul u_mul (
+      .clk_i,
+      .rst_ni,
       .op_i    (id_ex_q.instr[13:12]),
       .a_i     (id_ex_q.rs1),
       .b_i     (id_ex_q.rs2),
@@ -370,10 +373,12 @@ module core
   // at them one cycle late to keep them out of the fetch address path.
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
+      mul_busy_q  <= 1'b0;
       mul_ready_q <= 1'b0;
       wfi_wake_q  <= 1'b0;
     end else begin
-      mul_ready_q <= ok_ex && ctrl_ex.mul && stall_ex;
+      mul_busy_q  <= ok_ex && ctrl_ex.mul && stall_ex;
+      mul_ready_q <= ok_ex && ctrl_ex.mul && stall_ex && mul_busy_q;
       wfi_wake_q  <= wfi_wake;
     end
   end
