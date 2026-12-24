@@ -92,3 +92,19 @@ These figures are optimistic: there are no wire delays, and the port delays that
 stand for the SRAMs and the address decode are estimates (`asic/core/core.sdc`).
 The area includes the registers of the retire trace, which the chip does not
 have. Hold is not met yet, which is normal before the clock tree exists.
+
+## M7: benchmarks
+
+Simulated at 50 MHz from on-chip RAM, compiled with GCC 13.2.0.
+
+| Benchmark | Score | Flags |
+| --- | --- | --- |
+| CoreMark 1.0, performance run | **2.80 CoreMark/MHz** (140.1 iterations/s, 12.8 s, CPI 1.27) | `-O3 -funroll-loops -march=rv32im_zicsr_zifencei` |
+| Dhrystone 2.2 | **1.33 DMIPS/MHz** (428 cycles per run, 2.6 s, CPI 1.31) | `-O2 -fno-inline` |
+
+- Both CoreMark runs (1800 iterations with the performance and the validation
+  seeds) last over 10 s and report correct operation, as a valid score requires.
+- Measured on the RTL of commit 14ed80d. The only later change moves a
+  declaration.
+- To repeat: `make run-coremark COREMARK_ITERATIONS=1800`, the same with
+  `COREMARK_RUN=VALIDATION`, and `make run-dhrystone DHRY_RUNS=300000`.
