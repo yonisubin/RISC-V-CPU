@@ -391,13 +391,14 @@ def simulate(args):
 def routed_netlist(run):
     """The final netlist of a LibreLane run. A run that stopped early also has a
     `final` directory, so check that it was routed and that nothing is newer."""
-    steps = sorted((d for d in run.iterdir() if re.match(r"\d+-", d.name)), key=lambda d: int(d.name.split("-")[0]))
-    if not any("detailedrouting" in d.name for d in steps):
+    if not list(run.glob("*-openroad-detailedrouting")):
         sys.exit(f"{run} has no detailed routing")
     final = list((run / "final/nl").glob("*.nl.v"))
     if len(final) != 1:
         sys.exit(f"{run} has no final netlist")
-    last = [n for d in steps for n in d.glob("*.nl.v")][-1]
+    # Steps are numbered, and so are the steps inside a composite one.
+    steps = [n for n in run.glob("[0-9]*/**/*.nl.v")]
+    last = max(steps, key=lambda n: [int(d.split("-")[0]) for d in n.relative_to(run).parts[:-1]])
     if last.read_bytes() != final[0].read_bytes():
         sys.exit(f"{final[0]} is not the netlist of the last step, {last}")
     return final[0]
