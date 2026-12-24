@@ -277,6 +277,11 @@ module core
   end
   assign op_b = ctrl_ex.op_b_imm ? id_ex_q.imm : rs2_ex;
 
+  // Loads, stores and JALR get their address from an adder of their own. The ALU
+  // computes the same sum, but later than the memories can take it.
+  logic [31:0] addr_ex;
+  assign addr_ex = rs1_ex + id_ex_q.imm;
+
   alu u_alu (
       .op_i    (ctrl_ex.alu_op),
       .a_i     (op_a),
@@ -291,7 +296,7 @@ module core
   );
   store_align u_store_align (
       .size_i      (id_ex_q.instr[13:12]),
-      .offset_i    (alu_result[1:0]),
+      .offset_i    (addr_ex[1:0]),
       .data_i      (rs2_ex),
       .be_o        (dmem_be_o),
       .data_o      (dmem_wdata_o),
@@ -390,7 +395,7 @@ module core
     target_ex   = pc4_ex;
     if (ctrl_ex.jalr) begin
       redirect_ex = ok_ex && !stall_ex;
-      target_ex   = {alu_result[31:1], 1'b0};
+      target_ex   = {addr_ex[31:1], 1'b0};
     end else if (ctrl_ex.branch) begin
       redirect_ex = ok_ex && !stall_ex && taken != id_ex_q.predicted_taken;
       target_ex   = taken ? id_ex_q.target : pc4_ex;
@@ -403,11 +408,11 @@ module core
   end
 
   logic jump_misaligned;
-  assign jump_misaligned = (ctrl_ex.jalr && alu_result[1]) ||
+  assign jump_misaligned = (ctrl_ex.jalr && addr_ex[1]) ||
       ((ctrl_ex.jal || (ctrl_ex.branch && taken)) && id_ex_q.target[1]);
 
   assign access       = ctrl_ex.load || ctrl_ex.store;
-  assign dmem_addr_o  = alu_result;
+  assign dmem_addr_o  = addr_ex;
   assign dmem_req_o   = ok_ex && !stall_mem && access && !misaligned && !dmem_err_i && !dmem_mmio_i;
   assign dmem_we_o    = ctrl_ex.store;
 
@@ -429,7 +434,7 @@ module core
         req: access,
         we: ctrl_ex.store,
         be: dmem_be_o,
-        addr: alu_result,
+        addr: addr_ex,
         wdata: dmem_wdata_o,
         rdata: '0
     };

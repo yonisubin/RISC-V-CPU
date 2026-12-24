@@ -39,6 +39,7 @@ arguments also installs the chip layout tools and the process design kit.
 | `make unit` | Unit tests of each module |
 | `make isa` | Official instruction tests (riscv-tests) |
 | `make traps interrupts` | Every trap cause; timer and software interrupts, WFI |
+| `make memory` | Memory boundaries, forwarded addresses, multiplies in a row |
 | `make lockstep N=1e7 SEED=42` | Compares random programs with Spike, instruction by instruction |
 | `make coverage` | The same, and checks that every pipeline hazard occurred |
 | `make mutate` | Plants known bugs and checks that the tests notice them |
