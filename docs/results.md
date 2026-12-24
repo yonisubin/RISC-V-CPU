@@ -81,3 +81,14 @@ This used one parasitic extraction corner (nominal), the PDK's default.
 loads a program through its serial pins and prints "hello world", on the pipeline
 and on the single-cycle core. The other two tests check the peripherals over the
 bus and that the ROM matches its source.
+
+## Core synthesis
+
+`make synth`, IHP SG13G2, 50 MHz, before layout: 22,110 cells and 0.333 mm² of
+cell area. Setup slack at the slow corner is 8.3 ns overall and 11.1 ns between
+registers.
+
+These figures are optimistic: there are no wire delays, and the port delays that
+stand for the SRAMs and the address decode are estimates (`asic/core/core.sdc`).
+The area includes the registers of the retire trace, which the chip does not
+have. Hold is not met yet, which is normal before the clock tree exists.

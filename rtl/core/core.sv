@@ -233,8 +233,7 @@ module core
     end
   end
 
-  logic [31:0] rs1_ex, rs2_ex;  // forwarded operands, driven in EX
-
+  logic [31:0] rs1_ex, rs2_ex;  // after forwarding, see EX
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) id_ex_q <= '0;
     else if (!stall_ex) id_ex_q <= id_ex_d;
