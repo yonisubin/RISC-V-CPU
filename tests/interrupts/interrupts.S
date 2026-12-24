@@ -58,19 +58,19 @@ _start: li s3, CLINT
         lw x0, 0(s3)
         csrsi mstatus, 8
         csrwi mie, 8
-        li s2, 0
+        li s1, 0
         li t0, 1
         sw t0, 0(s3)
         .rept \n
         nop
         .endr
-        csrci mstatus, 8
-        mv t1, s2
+last\@: csrci mstatus, 8
         nop
         nop
         nop
         li gp, 6
-        bne t1, s2, fail
+        la t1, last\@
+        bgtu s1, t1, fail       # taken after interrupts were off
         .endm
         critical 0
         critical 1

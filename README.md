@@ -15,7 +15,7 @@ progress; see the [milestones](docs/SPEC.md#milestones).
 | Memory and peripherals | 64 KiB + 64 KiB RAM, boot ROM, timer, UART, GPIO |
 | CoreMark | 2.80 CoreMark/MHz |
 | Dhrystone | 1.33 DMIPS/MHz |
-| Checked against | Spike, over 10 million random instructions with interrupts |
+| Checked against | Spike, over 10 million random instructions with interrupts; the ACT4 certification tests |
 
 Everything measured, with its limits, is in the [results](docs/results.md).
 
