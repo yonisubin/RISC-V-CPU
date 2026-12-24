@@ -233,6 +233,8 @@ module core
     end
   end
 
+  logic [31:0] rs1_ex, rs2_ex;  // forwarded operands, driven in EX
+
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) id_ex_q <= '0;
     else if (!stall_ex) id_ex_q <= id_ex_d;
@@ -245,7 +247,7 @@ module core
 
   // ----------------------------------------------------------------------- EX
 
-  logic [31:0] rs1_ex, rs2_ex, op_a, op_b, alu_result, pc4_ex;
+  logic [31:0] op_a, op_b, alu_result, pc4_ex;
   logic taken, access, misaligned, ok_ex;
   ctrl_t ctrl_ex;
   assign ctrl_ex = id_ex_q.ctrl;
