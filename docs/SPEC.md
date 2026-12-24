@@ -33,7 +33,7 @@ The core implements 57 instructions: 37 user-level RV32I instructions, 6 system 
 | Jumps | JAL, JALR | JAL target computed in ID |
 | Loads | LB, LH, LW, LBU, LHU | 1-cycle synchronous SRAM |
 | Stores | SB, SH, SW | Byte-enable write |
-| Multiply (M) | MUL, MULH, MULHSU, MULHU | 1 cycle, built from logic cells; optional 2-stage version if timing needs it |
+| Multiply (M) | MUL, MULH, MULHSU, MULHU | 2 cycles, built from logic cells |
 | Divide (M) | DIV, DIVU, REM, REMU | Iterative, 33 cycles, stalls the pipeline |
 | CSR (Zicsr) | CSRRW, CSRRS, CSRRC + immediate forms | Executed in EX, serializing |
 | System | ECALL, EBREAK, MRET, WFI, FENCE, FENCE.I | FENCE = no-op; FENCE.I flushes the fetch path |
@@ -71,7 +71,7 @@ Each stage takes one cycle, and pipeline registers (IF/ID, ID/EX, EX/MEM, MEM/WB
 + Hazard unit → ID · Decode: stall
 + Hazard unit → IF · Fetch
 
-Forwarding feeds EX from EX/MEM and MEM/WB. The hazard unit stalls IF and ID for load-use and for the iterative divider.
+Forwarding feeds EX from EX/MEM and MEM/WB. The hazard unit stalls IF and ID for load-use, multiplies and the iterative divider.
 
 | Hazard | Handling | Penalty |
 | --- | --- | --- |
@@ -83,6 +83,7 @@ Forwarding feeds EX from EX/MEM and MEM/WB. The hazard unit stalls IF and ID for
 | Data access to instruction RAM | Data port wins; fetch stalls | 1 cycle |
 | JAL | Target computed in ID | 1 cycle |
 | JALR | Target computed in EX | 2 cycles |
+| MUL | First cycle stores the forwarded operands, second multiplies | 1 cycle |
 | DIV / REM | Stall until the iterative divider finishes | 32 cycles |
 | CSR write, MRET, trap | Flush younger instructions, redirect PC | 2–3 cycles |
 
@@ -228,7 +229,7 @@ Each step ends at a test gate, so a bug can't hide behind later complexity. Resu
 - [ ] **M3 — Hazards and forwarding hardened.** Gate: random programs are clean over 10^7 instructions; formal checks pass; CPI measured.
 - [x] **M4 — Zicsr, traps and interrupts.** Gate: applicable `rv32mi` tests pass; interrupt tests work.
 - [ ] **M5 — M extension.** Gate: `rv32um` passes; ACT4 is 100% for RV32IM + Zicsr + Zifencei.
-- [ ] **M6 — SoC.** Gate: the simulated chip boots from ROM, loads a program over UART and prints "hello world".
+- [x] **M6 — SoC.** Gate: the simulated chip boots from ROM, loads a program over UART and prints "hello world".
 - [ ] **M7 — Benchmarks.** Gate: CoreMark and Dhrystone run in simulation; scores recorded.
 - [ ] **M8 — Chip layout.** Gate: core, then full chip with SRAMs and pads, pass physical sign-off at 50 MHz; gate-level simulation boots.
 - [ ] **M9 — v2 options.** Pick from: scan chain, JTAG debug, I/D caches, C extension, branch predictor (BHT/BTB).

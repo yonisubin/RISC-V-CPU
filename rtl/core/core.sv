@@ -301,12 +301,14 @@ module core
   assign ok_ex = id_ex_q.valid && !id_ex_q.exc && !older_exc;
 
   logic [31:0] mul_result, div_result, csr_rdata, mepc;
-  logic div_done, csr_illegal, csr_wait, wfi_wake;
+  logic div_done, csr_illegal, csr_wait, wfi_wake, wfi_wake_q, mul_ready_q;
 
+  // A multiply takes two cycles. The first stores the forwarded operands in
+  // id_ex_q, as every stall does; the second multiplies from there.
   mul u_mul (
       .op_i    (id_ex_q.instr[13:12]),
-      .a_i     (rs1_ex),
-      .b_i     (rs2_ex),
+      .a_i     (id_ex_q.rs1),
+      .b_i     (id_ex_q.rs2),
       .result_o(mul_result)
   );
 
@@ -360,8 +362,20 @@ module core
       .wfi_wake_o   (wfi_wake)
   );
 
-  assign stall_ex = stall_mem ||
-      (ok_ex && ((ctrl_ex.div && !div_done) || csr_wait || (ctrl_ex.wfi && !wfi_wake)));
+  assign stall_ex = stall_mem || (ok_ex && ((ctrl_ex.mul && !mul_ready_q) ||
+      (ctrl_ex.div && !div_done) || csr_wait || (ctrl_ex.wfi && !wfi_wake_q)));
+
+  // The interrupt lines come from a long comparison in the CLINT, so WFI looks
+  // at them one cycle late to keep them out of the fetch address path.
+  always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) begin
+      mul_ready_q <= 1'b0;
+      wfi_wake_q  <= 1'b0;
+    end else begin
+      mul_ready_q <= ok_ex && ctrl_ex.mul && stall_ex;
+      wfi_wake_q  <= wfi_wake;
+    end
+  end
 
   // Redirect when fetch did not follow the right path. FENCE.I refetches what
   // comes after it; stores ahead of it have already been written.
