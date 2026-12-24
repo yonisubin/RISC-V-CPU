@@ -39,3 +39,20 @@ This used one parasitic extraction corner (nominal), the PDK's default.
 - `rv32ui` alone misses some bugs that the unit tests catch: branch and jump
   offsets beyond a few KiB, illegal encodings, and the register file bypass,
   which the single-cycle core does not use.
+
+## M2: five-stage pipeline
+
+| Check | Result |
+| --- | --- |
+| Lint and unit tests | Clean; 9 of 9 pass |
+| `rv32ui` | 83 of 83 runs pass on the pipeline and on the single-cycle core |
+| Trap cases | 47 of 47, now including stores right behind a trapping instruction |
+| Random programs against Spike | 3.0 million instructions (seeds 5000 to 5051), no mismatches |
+| Planted bugs (`make mutate`) | 30 of 30 caught |
+
+- CPI is 1.28 on these random programs, which are far denser in hazards than
+  real code. The figure for real programs comes with the benchmarks in M7.
+- The first planting run missed two bugs because of gaps in the tests: random
+  programs never had a load directly before a backward branch, and the simulator
+  compared memory one cycle too early after a trap. Both are fixed.
+- Not done yet: area and timing of the synthesised core.
