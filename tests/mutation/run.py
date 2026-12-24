@@ -83,8 +83,10 @@ BUGS = [
     ("forwarded operand lost in a stall", CORE, "id_ex_q.rs1 <= rs1_ex;", "id_ex_q.rs1 <= id_ex_q.rs1;"),
     ("MMIO does not wait", CORE, "mmio_valid_o && !mmio_ready_i;", "1'b0 && !mmio_ready_i;"),
     ("multiply does not stall", CORE, "(ctrl_ex.mul && !mul_ready_q)", "1'b0"),
-    ("multiply flag not cleared", CORE, "ok_ex && ctrl_ex.mul && stall_ex;", "ok_ex && ctrl_ex.mul;"),
-    ("MULHSU treats b as signed", "rtl/core/mul.sv", "!op_i[1] && b_i[31]", "op_i != 2'b11 && b_i[31]"),
+    ("multiply flag not cleared", CORE, "mul_ready_q <= ok_ex && ctrl_ex.mul && stall_ex && mul_busy_q;",
+     "mul_ready_q <= mul_busy_q;"),
+    ("multiply one cycle short", CORE, "stall_ex && mul_busy_q;", "stall_ex;"),
+    ("MULHSU treats b as signed", "rtl/core/mul.sv", "b_neg = !op_i[1] &&", "b_neg = op_i != 2'b11 &&"),
     ("remainder sign from the quotient", "rtl/core/div.sv", "op_i[1] ? a_neg :", "1'b0 ? a_neg :"),
     # Datapath blocks
     ("SRA shifts in zeros", "rtl/core/alu.sv", "op_i == ALU_SRA && a_i[31]", "1'b0"),
