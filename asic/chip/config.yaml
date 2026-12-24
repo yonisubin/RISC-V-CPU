@@ -54,6 +54,14 @@ CLOCK_WIRE_RC_LAYERS: [Metal2, Metal3, Metal4, Metal5]
 PL_RESIZER_SETUP_SLACK_MARGIN: 1.0
 # Routing changes the clock arrival a little; 0.1 ns left hold at zero.
 PL_RESIZER_HOLD_SLACK_MARGIN: 0.2
+# Repair again on the global routes, with the same margins. Placement estimates
+# left a minimum-size gate on a long net, which cost over 1 ns, and slow edges
+# on the data RAM pins.
+RUN_POST_GRT_DESIGN_REPAIR: true
+RUN_POST_GRT_RESIZER_TIMING: true
+GRT_DESIGN_REPAIR_MAX_SLEW_PCT: 20
+GRT_RESIZER_SETUP_SLACK_MARGIN: 1.0
+GRT_RESIZER_HOLD_SLACK_MARGIN: 0.2
 
 # Pads, nine per side: five signals and one pair each of core and IO supply.
 # South and north run left to right, east and west bottom to top.
