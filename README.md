@@ -4,7 +4,7 @@ A 32-bit RV32IM processor with a 5-stage pipeline and a small SoC around it,
 written in SystemVerilog and taken from RTL to a chip layout with open-source
 tools only. The target process is IHP SG13G2 (130 nm).
 
-**Status:** M0 (tools and flow) is in place. The core itself starts with M1; see
+**Status:** M0 (tools and flow) is complete. The core itself starts with M1; see
 the milestones in the [specification](docs/SPEC.md#milestones).
 
 ## Getting started

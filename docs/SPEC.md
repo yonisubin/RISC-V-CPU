@@ -222,7 +222,7 @@ The whole flow uses open-source tools. `tools/setup.sh` installs them at pinned 
 
 Each step ends at a test gate, so a bug can't hide behind later complexity. Results are recorded in [results.md](results.md).
 
-- [ ] **M0 — Tools and flow.** Gate: lint and tests pass locally and in CI; a counter goes through the full flow to a clean GDSII.
+- [x] **M0 — Tools and flow.** Gate: lint and tests pass locally and in CI; a counter goes through the full flow to a clean GDSII.
 - [ ] **M1 — Single-cycle RV32I in simulation.** Gate: unit tests and all `rv32ui` tests pass in Verilator.
 - [ ] **M2 — 5-stage pipeline.** Gate: `rv32ui` still passes; lockstep diff against Spike is clean on 10^6 instructions.
 - [ ] **M3 — Hazards and forwarding hardened.** Gate: random programs are clean over 10^7 instructions; formal checks pass; CPI measured.
