@@ -3,6 +3,11 @@
 
 A metric that is missing counts as a failure: LibreLane can skip a check with
 only a warning, and a check that did not run must not look like a pass.
+
+  check_signoff.py [--reduced-magic-drc] RUN_DIR
+
+The option accepts Magic's DRC with the SRAMs as outlines while the full one has
+not finished. A full one that did finish always decides. See asic/README.md.
 """
 
 import hashlib
@@ -173,7 +178,22 @@ def layout_problems(run_dir: Path, metrics: dict) -> dict[str, tuple[object, boo
     return results
 
 
-def main(run_dir: str) -> int:
+def reduced_magic_drc(run_dir: Path) -> tuple[object, bool]:
+    """Magic's DRC with the SRAMs as outlines, on the final GDS."""
+    try:
+        checks = json.loads((run_dir / "final" / "chip_checks.json").read_text())
+        (gds,) = (run_dir / "final" / "gds").glob("*.gds")
+        with gds.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+        check = checks["reduced_magic_drc"]
+        if check["gds"] != digest:
+            return "other GDS", False
+        return check["errors"], check["errors"] == 0
+    except (OSError, ValueError, KeyError):
+        return None, False
+
+
+def main(run_dir: str, reduced_magic: bool = False) -> int:
     path = Path(run_dir) / "final" / "metrics.json"
     if not path.is_file():
         print(f"FAIL: {path} not found; the flow did not finish")
@@ -181,6 +201,7 @@ def main(run_dir: str) -> int:
     metrics = json.loads(path.read_text())
     failed = False
     exceptions = False
+    reduced = False
 
     def report(name, value, ok):
         nonlocal failed
@@ -196,6 +217,11 @@ def main(run_dir: str) -> int:
     for name, key in checks.items():
         value = metrics.get(key)
         ok = value == 0
+        if name == "Magic DRC" and value is None and reduced_magic:
+            value, ok = reduced_magic_drc(Path(run_dir))
+            if ok:
+                name, value = "Magic DRC: reduced", "0, SRAM interiors not checked"
+                reduced = True
         if name == "Illegal overlaps" and value and is_chip(Path(run_dir)):
             # Counted on the pads' outlines; see asic/README.md.
             print(f"note  {'Overlaps on outlines':<32} {value}, judged in the GDS")
@@ -228,11 +254,17 @@ def main(run_dir: str) -> int:
             report(f"{kind} {corner}", shown, ok)
 
     passed = "PASSED, with the exceptions above" if exceptions else "PASSED"
+    if reduced:
+        passed += ". Magic DRC: reduced, SRAM interiors not checked"
     print("SIGN-OFF", "FAILED" if failed else passed)
     return failed
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit(f"usage: {sys.argv[0]} RUN_DIR")
-    sys.exit(main(sys.argv[1]))
+    arguments = sys.argv[1:]
+    option = "--reduced-magic-drc" in arguments
+    if option:
+        arguments.remove("--reduced-magic-drc")
+    if len(arguments) != 1 or arguments[0].startswith("-"):
+        sys.exit(f"usage: {sys.argv[0]} [--reduced-magic-drc] RUN_DIR")
+    sys.exit(main(arguments[0], option))

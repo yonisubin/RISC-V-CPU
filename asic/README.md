@@ -82,6 +82,23 @@ output-only pad caused antenna errors. Its input side, `u_pad_uart_tx/p2c`, is
 left open on purpose. `check_signoff.py` requires that the report of disconnected
 pins lists exactly this pin.
 
+## Magic DRC and the SRAMs
+
+Magic's DRC of the whole chip takes very long, probably because the power straps
+cross all 16 SRAMs and it works through their contents again. `check_signoff.py`
+asks for this full run by default, and once it has finished, its result decides.
+
+`chip/magic_drc_reduced.yaml` gives Magic only the outline of the SRAM. With
+`--reduced-magic-drc`, `check_signoff.py` accepts that run while the full one has
+not finished, and says so in its result. The reduced run does not check:
+
+- the inside of the SRAMs;
+- the spacing between the chip's wires and the real shapes in the SRAMs. It only
+  checks the spacing to the outline.
+
+KLayout's DRC checks both, with IHP's full rule deck. The full Magic run should
+finish, without violations, before a tape-out.
+
 ## Checks on the pads' real layout
 
 LVS sees the pads only as outlines from their LEF files. This has two effects.
