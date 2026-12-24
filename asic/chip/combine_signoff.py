@@ -57,6 +57,8 @@ def main(
         if sha256(timing[view]) != value
     ]
 
+    pins = last(run, "odb-reportdisconnectedpins")
+
     changes = {}
     final_gds = None
     seen = set()
@@ -122,6 +124,8 @@ def main(
     shutil.copytree(
         last(run, "openroad-stapostpnr"), out / last(run, "openroad-stapostpnr").name
     )
+    (out / pins.name).mkdir()
+    shutil.copy(pins / "full_disconnected_pins_table.txt", out / pins.name)
     views = {**timing, "gds": final_gds[1]}
     for view in ("odb", "sdc", "nl", "pnl", "def", "gds"):
         (out / "final" / view).mkdir(parents=True)

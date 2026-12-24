@@ -44,6 +44,9 @@ SLEW_CORNER = "nom_slow_1p08V_125C"
 SLEW_EXCEPTIONS = {f"gen_gpio[{i}].u_pad/pad": 3.60 for i in (2, 4, 12, 14)}
 PAD_SLEW_LIMIT = 3.50
 
+# The one pin that is open on purpose: the input side of the output-only pad.
+OPEN_PIN = "u_pad_uart_tx/p2c"
+
 
 def is_chip(run_dir: Path) -> bool:
     """A run is held to the chip's checks unless it is known to be a block."""
@@ -99,6 +102,29 @@ def slew_problems(run_dir: Path, metrics: dict) -> list[str]:
                 problems.append(f"{pin}: driven edge not checked, run pad_slew.tcl")
             elif not 0 < slew <= PAD_SLEW_LIMIT:
                 problems.append(f"{pin}: driven edge {slew} ns, limit {PAD_SLEW_LIMIT}")
+    return problems
+
+
+def open_pin_problems(run_dir: Path, metrics: dict) -> list[str]:
+    """The report must list OPEN_PIN and nothing else."""
+    try:
+        (report,) = run_dir.glob(
+            "*-odb-reportdisconnectedpins/full_disconnected_pins_table.txt"
+        )
+        text = report.read_text()
+    except (OSError, ValueError):
+        return ["no report of the disconnected pins, or more than one"]
+    pins = []
+    for line in text.splitlines():
+        if line.startswith("│"):
+            _, power, signal = line.strip("│").split("│")[::2]
+            pins += [*power.split(), *signal.split()]
+    problems = [f"{pin} is open" for pin in pins if pin != OPEN_PIN]
+    if OPEN_PIN not in pins:
+        problems.append(f"{OPEN_PIN} is not in the report")
+    count = metrics.get("design__disconnected_pin__count")
+    if count != len(pins):
+        problems.append(f"{count} counted, {len(pins)} listed")
     return problems
 
 
@@ -162,12 +188,19 @@ def main(run_dir: str) -> int:
             # Counted on the pads' outlines; see asic/README.md.
             print(f"note  {'Overlaps on outlines':<32} {value}, judged in the GDS")
             continue
+        if name == "Disconnected pins" and is_chip(Path(run_dir)):
+            problems = open_pin_problems(Path(run_dir), metrics)
+            for problem in problems:
+                print(f"      {problem}")
+            ok = value == 1 and not problems
+            exceptions |= ok
+            value = f"{value}, only {OPEN_PIN}" if ok else value
         if name == "Max slew" and value and is_chip(Path(run_dir)):
             problems = slew_problems(Path(run_dir), metrics)
             for problem in problems:
                 print(f"      {problem}")
             ok = not problems
-            exceptions = ok
+            exceptions |= ok
             value = f"{value}, all accepted exceptions" if ok else value
         report(name, value, ok)
 

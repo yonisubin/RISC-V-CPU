@@ -68,6 +68,13 @@ The driven edges stay checked. The timing report shows only the slowest edge of
 each pin, so `chip/pad_slew.tcl` measures them separately after routing, and
 `check_signoff.py` fails without its result.
 
+## The one open pin
+
+The UART transmit pad is a bidirectional pad used only as an output, because the
+output-only pad caused antenna errors. Its input side, `u_pad_uart_tx/p2c`, is
+left open on purpose. `check_signoff.py` requires that the report of disconnected
+pins lists exactly this pin.
+
 ## Checks on the pads' real layout
 
 LVS sees the pads only as outlines from their LEF files. This has two effects.
