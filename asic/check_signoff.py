@@ -5,6 +5,7 @@ A metric that is missing counts as a failure: LibreLane can skip a check with
 only a warning, and a check that did not run must not look like a pass.
 """
 
+import hashlib
 import json
 import math
 import re
@@ -101,6 +102,39 @@ def slew_problems(run_dir: Path, metrics: dict) -> list[str]:
     return problems
 
 
+def layout_problems(run_dir: Path) -> dict[str, tuple[object, bool]]:
+    """The checks on the chip's real layout, each tied to the final GDS."""
+    names = {
+        "fill": "Fill complete, nothing else changed",
+        "supplies": "Supplies traced through pads",
+        "overlaps": "Illegal overlaps in the GDS",
+    }
+    try:
+        checks = json.loads((run_dir / "final" / "chip_checks.json").read_text())
+        (gds,) = (run_dir / "final" / "gds").glob("*.gds")
+        with gds.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+    except (OSError, ValueError):
+        return {name: (None, False) for name in names.values()}
+    # The overlap check may use the layout from before the fill, but only if the
+    # fill check has shown that the fill changed nothing in it.
+    same = {digest}
+    fill = checks.get("fill", {})
+    if fill.get("gds") == digest and fill.get("errors") == 0:
+        same.add(fill.get("unfilled"))
+    results = {}
+    for key, name in names.items():
+        check = checks.get(key, {})
+        allowed = same if key == "overlaps" else {digest}
+        if "errors" not in check:
+            results[name] = (None, False)
+        elif check.get("gds") not in allowed:
+            results[name] = ("other GDS", False)
+        else:
+            results[name] = (check["errors"], check["errors"] == 0)
+    return results
+
+
 def main(run_dir: str) -> int:
     path = Path(run_dir) / "final" / "metrics.json"
     if not path.is_file():
@@ -124,6 +158,10 @@ def main(run_dir: str) -> int:
     for name, key in checks.items():
         value = metrics.get(key)
         ok = value == 0
+        if name == "Illegal overlaps" and value and is_chip(Path(run_dir)):
+            # Counted on the pads' outlines; see asic/README.md.
+            print(f"note  {'Overlaps on outlines':<32} {value}, judged in the GDS")
+            continue
         if name == "Max slew" and value and is_chip(Path(run_dir)):
             problems = slew_problems(Path(run_dir), metrics)
             for problem in problems:
@@ -132,6 +170,10 @@ def main(run_dir: str) -> int:
             exceptions = ok
             value = f"{value}, all accepted exceptions" if ok else value
         report(name, value, ok)
+
+    if is_chip(Path(run_dir)):
+        for name, (value, ok) in layout_problems(Path(run_dir)).items():
+            report(name, value, ok)
 
     for kind in ("setup", "hold"):
         for corner in CORNERS:

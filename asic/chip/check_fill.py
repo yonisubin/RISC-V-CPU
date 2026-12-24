@@ -7,9 +7,13 @@ if a tile is absent, or if a full-size tile has no fill on one of the layers.
 It also takes the seal ring and the fill out again. What remains must equal the
 layout from before those two steps, so neither changed anything else.
 
-  check_fill.py FILLED_GDS UNFILLED_GDS [TOP]       (needs klayout's module)
+  check_fill.py FILLED_GDS UNFILLED_GDS [RECORD]    (needs klayout's module)
+
+RECORD is a JSON file with the result, for combine_signoff.py.
 """
 
+import hashlib
+import json
 import math
 import re
 import sys
@@ -76,7 +80,16 @@ def side_effects(filled: str, unfilled: str, top_name: str) -> list[str]:
     return bad
 
 
-def main(path: str, unfilled: str, top_name: str = "chip") -> int:
+def write_record(path: str, gds: str, errors: int, **more):
+    """For combine_signoff.py: the result, and the file it belongs to."""
+    with open(gds, "rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    with open(path, "w") as file:
+        json.dump({"gds": digest, "errors": errors, **more}, file)
+        file.write("\n")
+
+
+def main(path: str, unfilled: str, record: str = "", top_name: str = "chip") -> int:
     layout = kdb.Layout()
     layout.read(path)
     top = layout.cell(top_name)
@@ -114,6 +127,10 @@ def main(path: str, unfilled: str, top_name: str = "chip") -> int:
         print("FAIL:", problem)
     print("Compared with the layout before both steps")
     print(f"{len(tiles)} of {len(expected)} tiles,", "FAILED" if bad else "PASSED")
+    if record:
+        with open(unfilled, "rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+        write_record(record, path, len(bad), unfilled=digest)
     return bool(bad)
 
 

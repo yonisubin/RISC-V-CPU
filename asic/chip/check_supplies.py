@@ -6,9 +6,13 @@ a pad a power strap lands on. This follows Metal1 to TopMetal2 in the GDS, pads
 and SRAMs included. Every bondpad of a supply must reach the same net, and no
 two supplies may meet.
 
-  check_supplies.py GDS DEF [TOP]            (needs klayout's Python module)
+  check_supplies.py GDS DEF [RECORD]         (needs klayout's Python module)
+
+RECORD is a JSON file with the result, for combine_signoff.py.
 """
 
+import hashlib
+import json
 import re
 import sys
 
@@ -28,7 +32,16 @@ def pin_places(path: str) -> dict[str, list[tuple[int, int]]]:
     return places
 
 
-def main(gds: str, def_file: str, top: str = "chip") -> int:
+def write_record(path: str, gds: str, errors: int, **more):
+    """For combine_signoff.py: the result, and the file it belongs to."""
+    with open(gds, "rb") as file:
+        digest = hashlib.file_digest(file, "sha256").hexdigest()
+    with open(path, "w") as file:
+        json.dump({"gds": digest, "errors": errors, **more}, file)
+        file.write("\n")
+
+
+def main(gds: str, def_file: str, record: str = "", top: str = "chip") -> int:
     layout = kdb.Layout()
     layout.read(gds)
     trace = kdb.LayoutToNetlist(kdb.RecursiveShapeIterator(layout, layout.cell(top), []))
@@ -58,6 +71,8 @@ def main(gds: str, def_file: str, top: str = "chip") -> int:
     for problem in bad:
         print("FAIL:", problem)
     print("SUPPLIES AND PADS", "FAILED" if bad else "PASSED")
+    if record:
+        write_record(record, gds, len(bad), pads=len(owner))
     return bool(bad)
 
 
