@@ -45,6 +45,11 @@ UNITS = {
     "mul": Unit("mul", ["rtl/core/mul.sv"]),
     "div": Unit("div", ["rtl/core/div.sv"]),
     "csr": Unit("csr", ["rtl/core/csr.sv"]),
+    "rst_sync": Unit("rst_sync", ["rtl/soc/rst_sync.sv"]),
+    "clint": Unit("clint", ["rtl/soc/clint.sv"], parameters={"CLK_HZ": 4_000_000}),
+    "uart": Unit("uart", ["rtl/soc/uart.sv"]),
+    "gpio": Unit("gpio", ["rtl/soc/gpio.sv"]),
+    "boot_rom": Unit("boot_rom", ["rtl/soc/boot_rom.sv"]),
 }
 
 
