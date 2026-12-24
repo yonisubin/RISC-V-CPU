@@ -47,6 +47,11 @@ FP_MACRO_HORIZONTAL_HALO: 30
 # Cells fill about a quarter of the channel. Spreading them costs no area and
 # leaves the router more room.
 PL_TARGET_DENSITY_PCT: 35
+# Estimate wires before routing from the metals that signals use. The default
+# averages all seven, and the PDK sets Metal1 and the top metals to about zero.
+SIGNAL_WIRE_RC_LAYERS: [Metal2, Metal3, Metal4, Metal5]
+CLOCK_WIRE_RC_LAYERS: [Metal2, Metal3, Metal4, Metal5]
+PL_RESIZER_SETUP_SLACK_MARGIN: 1.0
 
 # Pads, nine per side: five signals and one pair each of core and IO supply.
 # South and north run left to right, east and west bottom to top.
