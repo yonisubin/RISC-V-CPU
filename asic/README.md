@@ -68,6 +68,24 @@ The driven edges stay checked. The timing report shows only the slowest edge of
 each pin, so `chip/pad_slew.tcl` measures them separately after routing, and
 `check_signoff.py` fails without its result.
 
+## Checks on the pads' real layout
+
+LVS sees the pads only as outlines from their LEF files. This has two effects.
+
+Magic reports thousands of illegal overlaps between these outlines and the metal
+above them: the pin shapes on the bondpads, and the power vias that land on the
+pads. The sign-off report shows this count but does not judge it. Instead the
+extraction runs once more on the GDS (`Magic.SpiceExtraction` with
+`MAGIC_EXT_USE_GDS`), where the pads have their real shapes, and there the count
+must be zero.
+
+LVS also cannot tell which supply rail inside a pad a power via lands on.
+`chip/check_supplies.py` follows the real metal instead. Every bondpad of a
+supply must be on one net, and no two supplies or signal pads may be connected.
+
+`check_signoff.py` fails if one of these results is missing or belongs to
+another GDS.
+
 ## Third-party files
 
 `chip/bondpad/` is copied from IHP's
