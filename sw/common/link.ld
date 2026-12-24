@@ -10,7 +10,7 @@ MEMORY {
 SECTIONS {
   .text   : { KEEP(*(.text.init)) *(.text .text.*) } > IMEM
   .rodata : { *(.rodata .rodata.* .srodata .srodata.*) } > DMEM
-  .data   : { *(.data .data.*) __global_pointer$ = . + 0x800; *(.sdata .sdata.*) } > DMEM
+  .data   : { *(.data .data.*) *(.sdata .sdata.*) } > DMEM
   .bss (NOLOAD) : ALIGN(4) {
     __bss_start = .;
     *(.sbss .sbss.* .bss .bss.* COMMON)
