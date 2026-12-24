@@ -11,6 +11,8 @@ RV_TOOLS=${RV_TOOLS:-/opt/rv}
 VERILATOR=5.54.0
 COCOTB=2.1.0
 PYTEST=9.2.0
+XDIST=3.9.0
+RISCV_TESTS_REV=d11abcf43810c3f3abcb3e033d4b7de165cd07e7
 LIBRELANE=3.1.0
 KLAYOUT=0.30.14
 KLAYOUT_SHA256=7a9ce3a5001894dc6a4bd61057b7cf8f95e76152e0e754d2c4cf7fa8bcc4ddf0
@@ -37,7 +39,7 @@ base() {
 }
 
 sim() {
-  "$VENV/bin/pip" install -q "verilator==$VERILATOR" "cocotb==$COCOTB" "pytest==$PYTEST"
+  "$VENV/bin/pip" install -q "verilator==$VERILATOR" "cocotb==$COCOTB" "pytest==$PYTEST" "pytest-xdist==$XDIST"
   # The package only provides `verilator-cli`, which looks up `verilator` on
   # PATH. These wrappers must call the real binaries: a link to verilator-cli
   # would make it launch itself forever.
@@ -48,6 +50,8 @@ sim() {
       "$root" "$root" "$b" >"$VENV/bin/$b"
     chmod +x "$VENV/bin/$b"
   done
+  mkdir -p "$RV_TOOLS/src"
+  fetch https://github.com/riscv-software-src/riscv-tests "$RISCV_TESTS_REV" "$RV_TOOLS/src/riscv-tests"
   "$VENV/bin/verilator" --version
 }
 
