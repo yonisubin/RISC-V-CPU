@@ -8,7 +8,8 @@ timing. Each STEP is the folder of a finished step that started from its fill
 insertion. DRC_JSON is the merged.json of klayout_drc.py, FILL_JSON and
 SUPPLY_JSON are the records of check_fill.py and check_supplies.py. OVERLAP is
 the folder of Magic.SpiceExtraction with MAGIC_EXT_USE_GDS, on the layout with or
-without fill, or the record of pad_ring.py. OUT can then be given to pad_slew.tcl and check_signoff.py.
+without fill, or the record of pad_ring.py, or both with a comma between them:
+then the extraction of the whole chip decides. OUT can then be given to pad_slew.tcl and check_signoff.py.
 
 A Magic.DRC step that ran with magic_drc_reduced.yaml is kept apart from the full
 one, which check_signoff.py asks for by default. Both may be given.
@@ -48,7 +49,7 @@ def last(run: Path, name: str) -> Path:
 
 
 def main(
-    run: str, out: str, drc: str, fill: str, supply: str, overlap: str, *steps: str
+    run: str, out: str, drc: str, fill: str, supply: str, overlaps: str, *steps: str
 ) -> int:
     run, out = Path(run), Path(out)
     base = load(last(run, "openroad-fillinsertion") / "state_out.json")
@@ -113,7 +114,9 @@ def main(
 
     # Results on the real layout that LibreLane has no metric for. The check
     # script compares their GDS again.
-    fill, supply, overlap = load(Path(fill)), load(Path(supply)), Path(overlap)
+    fill, supply, overlap = load(Path(fill)), load(Path(supply)), None
+    for given in map(Path, sorted(overlaps.split(","), key=lambda p: Path(p).is_dir())):
+        overlap = given  # a folder, so the whole chip, comes last
     if overlap.is_dir():
         if load(overlap / "config.json").get("MAGIC_EXT_USE_GDS") is not True:
             problems.append(f"{overlap} did not read the GDS")

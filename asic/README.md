@@ -67,6 +67,15 @@ The driven edges stay checked. The timing report shows only the slowest edge of
 each pin, so `chip/pad_slew.tcl` measures them separately after routing, and
 `check_signoff.py` fails without its result.
 
+## Fanout
+
+The fanout check is not clean: 31 nets of the routed chip have more than 8 loads,
+the worst 36. The 8 is the default in IHP's cell library, which counts pins and
+gives no limit for single cells. None of these nets drives more than 8 gates. The
+other loads are the diodes that protect the gates from antenna damage. What a
+driver can handle is checked with the extracted wires, as slew and capacitance.
+`check_signoff.py` shows the number but does not judge it.
+
 ## Buffers added after routing
 
 The wires extracted from the routed chip were longer than the estimate before
@@ -109,6 +118,20 @@ pads. The sign-off report shows this count but does not judge it. Instead the
 extraction runs once more on the GDS (`Magic.SpiceExtraction` with
 `MAGIC_EXT_USE_GDS`), where the pads have their real shapes, and there the count
 must be zero.
+
+On the whole chip that takes very long. `chip/pad_ring.py` may stand in until it
+has finished. It cuts the pad ring out of the GDS, with everything that touches
+it, for the same extraction, and requires that:
+
+- every overlap on the outlines lies in the pad ring, on a layer that the cut-out
+  covers;
+- the cut-out has no overlap;
+- two planted conflicts, in Metal3 and TopMetal1, are reported.
+
+The cut-out covers Metal2 to TopMetal2. Metal1 and the layers below it are not
+covered, and a planted conflict with a MIM capacitor was not reported. KLayout's
+DRC and LVS cover the rest. If the extraction of the whole chip finishes, its
+count decides.
 
 LVS also cannot tell which supply rail inside a pad a power via lands on.
 `chip/check_supplies.py` follows the real metal instead. Every bondpad of a

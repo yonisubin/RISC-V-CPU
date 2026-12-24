@@ -171,7 +171,7 @@ def layout_problems(run_dir: Path, metrics: dict) -> dict[str, tuple[object, boo
         ok = checks["overlaps"].get("outline") == metrics.get(
             "magic__illegal_overlap__count"
         )
-        value = "0, pad ring above Metal5" if ok else "other outlines"
+        value = "0, pad ring from Metal2 up" if ok else "other outlines"
     elif method != "whole chip" and ok:
         value, ok = f"unknown method {method}", False
     results[names["overlaps"]] = (value, ok)
@@ -241,6 +241,12 @@ def main(run_dir: str, reduced_magic: bool = False) -> int:
             exceptions |= ok
             value = f"{value}, all accepted exceptions" if ok else value
         report(name, value, ok)
+
+    # Not judged, but never left out; see asic/README.md.
+    fanout = metrics.get("design__max_fanout_violation__count")
+    if fanout != 0:
+        shown = "not run" if fanout is None else f"{fanout} violations, not judged"
+        print(f"note  {'Max fanout':<32} {shown}")
 
     if is_chip(Path(run_dir)):
         for name, (value, ok) in layout_problems(Path(run_dir), metrics).items():
