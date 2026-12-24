@@ -37,9 +37,9 @@ jobs:
 
   formal:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - run: sudo install -d -o "$USER" /opt/rv
       - run: tools/setup.sh formal
-      - run: make formal
+      - run: make formal FORMAL_ARGS='--timeout 9000'

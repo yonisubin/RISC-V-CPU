@@ -5,8 +5,7 @@ written in SystemVerilog and taken from RTL to a chip layout with open-source
 tools only. The target process is IHP SG13G2 (130 nm).
 
 **Status:** the core and SoC are complete in simulation. The SoC boots from its ROM,
-loads a program over UART and runs it. The chip layout and the formal checks are in
-progress; see the [milestones](docs/SPEC.md#milestones).
+loads a program over UART and runs it. The chip layout is in progress; see the [milestones](docs/SPEC.md#milestones).
 
 | | |
 | --- | --- |
