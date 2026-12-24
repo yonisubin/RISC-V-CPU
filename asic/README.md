@@ -48,7 +48,8 @@ statements about what the pads reach must be checked again after an RTL change.
 
 The slew check is not clean. `gen_gpio[2]` and `[4]` exceed the 3.50 ns limit on
 `pad` at the slow corner, by 0.008 ns on the routed chip. `check_signoff.py`
-accepts exactly these two pins, at that corner, up to 3.60 ns. It fails on any other pin and on any larger value.
+accepts exactly these two pins, at that corner, up to 3.60 ns. It fails on any
+other pin and on any larger value.
 
 The violating value is the library's figure for switching the output off, when
 the pad stops driving the wire. It is not an edge that the pad drives. Measured
@@ -59,9 +60,9 @@ before routing:
 - It meets the limit only if the edge on the output enable is faster than about
   0.11 ns.
 
-Buffers next to the enable pins achieve that for the other twelve GPIO pads.
-SRAMs lie beside these four, so the nearest place for a buffer is 311 to 355 um
-away. A buffer of twice the size there still gave 3.52 ns.
+The other fourteen GPIO pads meet the limit, most of them through a buffer next
+to the enable pin. SRAMs lie beside these two, so the nearest place for a buffer
+is more than 300 um away. A buffer of twice the size there still gave 3.52 ns.
 
 The driven edges stay checked. The timing report shows only the slowest edge of
 each pin, so `chip/pad_slew.tcl` measures them separately after routing, and
