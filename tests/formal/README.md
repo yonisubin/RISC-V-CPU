@@ -37,7 +37,7 @@ under `` `ifdef RISCV_FORMAL``, one RVFI channel, as outputs named `rvfi_*`:
 | `insn[31:0]` | the instruction word |
 | `trap`, `halt`, `intr` | took an exception; always 0; first instruction of an interrupt handler |
 | `mode[1:0]`, `ixl[1:0]` | 3 and 1 |
-| `rs1_addr`, `rs2_addr`, `rs1_rdata`, `rs2_rdata` | operand values after forwarding; 0 for x0 |
+| `rs1_addr`, `rs2_addr`, `rs1_rdata`, `rs2_rdata` | operand values after forwarding; address and value 0 for x0 and for a field the instruction does not use |
 | `rd_addr`, `rd_wdata` | both 0 when no register is written |
 | `pc_rdata`, `pc_wdata` | this PC and the next one: target, `mepc` for MRET, trap vector for a trap |
 | `mem_addr` | word-aligned |

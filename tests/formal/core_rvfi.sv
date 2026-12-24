@@ -58,16 +58,20 @@ module core_rvfi (
   );
 
   // Operands and next PC as EX saw them, carried to WB. The pipeline never
-  // stalls behind EX.
+  // stalls behind EX. A register field the instruction does not use is reported
+  // as x0: the core does not stall for it, so its value may be stale.
   typedef struct packed {
+    logic [4:0] rs1_addr, rs2_addr;
     logic [31:0] rs1, rs2, next_pc;
   } seen_t;
   seen_t ex, mem_q, wb_q;
   logic [31:0] rdata_q;
   logic stopped;
 
-  assign ex.rs1 = u_core.id_ex_q.instr[19:15] != '0 ? u_core.rs1_ex : '0;
-  assign ex.rs2 = u_core.id_ex_q.instr[24:20] != '0 ? u_core.rs2_ex : '0;
+  assign ex.rs1_addr = u_core.ctrl_ex.uses_rs1 ? u_core.id_ex_q.instr[19:15] : '0;
+  assign ex.rs2_addr = u_core.ctrl_ex.uses_rs2 ? u_core.id_ex_q.instr[24:20] : '0;
+  assign ex.rs1      = ex.rs1_addr != '0 ? u_core.rs1_ex : '0;
+  assign ex.rs2      = ex.rs2_addr != '0 ? u_core.rs2_ex : '0;
   always_comb begin
     ex.next_pc = u_core.pc4_ex;
     if (u_core.ctrl_ex.jalr) ex.next_pc = {u_core.alu_result[31:1], 1'b0};
@@ -98,8 +102,8 @@ module core_rvfi (
   assign access         = r.valid && r.mem.req;
   assign rvfi_valid     = (r.valid || rvfi_trap) && !stopped;
   assign rvfi_insn      = r.instr;
-  assign rvfi_rs1_addr  = r.instr[19:15];
-  assign rvfi_rs2_addr  = r.instr[24:20];
+  assign rvfi_rs1_addr  = wb_q.rs1_addr;
+  assign rvfi_rs2_addr  = wb_q.rs2_addr;
   assign rvfi_rs1_rdata = wb_q.rs1;
   assign rvfi_rs2_rdata = wb_q.rs2;
   assign rvfi_rd_addr   = write ? r.instr[11:7] : '0;
