@@ -37,3 +37,4 @@ Why the design is the way it is. The specification says *what*; this says *why*.
   `asic/check_signoff.py` treats a missing result as a failure.
 - **`timing__setup_r2r__ws` = `inf`** does not mean paths are untimed. It is
   reported when the worst path into every flip-flop starts at an input pin.
+| 21 | Loads, stores and JALR have their own address adder, and the core requests a memory access without waiting to hear whether the address is valid | Both shorten the path to the RAM address and write enable, the tightest one in the trial layout, at no cost in cycles. The memories ignore requests outside their range. |

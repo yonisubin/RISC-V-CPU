@@ -32,7 +32,9 @@ module memory (
   assign d_sel_rom  = dmem_addr_i[31:12] == 20'h0001_0;
   assign dmem_mmio_o = dmem_addr_i[31:16] == 16'h0200 || dmem_addr_i[31:13] == 19'(32'h2000_0000 >> 13);
   assign dmem_err_o = !d_sel_imem && !d_sel_dmem && !dmem_mmio_o && !(d_sel_rom && !dmem_we_i);
-  assign d_use_imem = dmem_req_i && (d_sel_imem || d_sel_rom);
+  // The core requests every aligned access without looking at dmem_err_o or
+  // dmem_mmio_o, so a request must do nothing here when either is set.
+  assign d_use_imem = dmem_req_i && (d_sel_imem || (d_sel_rom && !dmem_we_i));
   assign imem_gnt_o = !d_use_imem;
 
   // One access per cycle to the instruction side; address bit 16 picks the ROM.
@@ -42,7 +44,7 @@ module memory (
   assign i_addr    = d_use_imem ? dmem_addr_i[15:2] : imem_addr_i[15:2];
   assign i_sel_rom = d_use_imem ? dmem_addr_i[16] : imem_addr_i[16];
 
-  logic [31:0] i_rdata, iram_rdata, rom_rdata, d_rdata;
+  logic [31:0] iram_rdata, rom_rdata, d_rdata;
 
   sram_wrap #(
       .WORDS(WORDS)
@@ -77,23 +79,27 @@ module memory (
   );
 
   // Which memory the read data belongs to, and whether the last fetch was legal.
-  logic rsel_imem_q, rsel_rom_q, fetch_err_q;
+  logic dsel_iram_q, dsel_rom_q, dsel_dram_q, rsel_rom_q, fetch_err_q;
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
-      rsel_imem_q <= 1'b0;
+      dsel_iram_q <= 1'b0;
+      dsel_rom_q  <= 1'b0;
+      dsel_dram_q <= 1'b0;
       rsel_rom_q  <= 1'b0;
       fetch_err_q <= 1'b0;
     end else begin
-      if (dmem_req_i) rsel_imem_q <= d_use_imem;
+      dsel_iram_q <= dmem_req_i && d_sel_imem;
+      dsel_rom_q  <= dmem_req_i && d_sel_rom;
+      dsel_dram_q <= dmem_req_i && d_sel_dmem;
       if (i_req) rsel_rom_q <= i_sel_rom;
       if (imem_req_i && imem_gnt_o) fetch_err_q <= !fetch_ok;
     end
   end
 
-  assign i_rdata      = rsel_rom_q ? rom_rdata : iram_rdata;
-  assign imem_rdata_o = i_rdata;
+  assign imem_rdata_o = rsel_rom_q ? rom_rdata : iram_rdata;
   assign imem_err_o   = fetch_err_q;
-  assign dmem_rdata_o = rsel_imem_q ? i_rdata : d_rdata;
+  assign dmem_rdata_o = ({32{dsel_iram_q}} & iram_rdata) | ({32{dsel_rom_q}} & rom_rdata) |
+                        ({32{dsel_dram_q}} & d_rdata);
 
   logic unused;
   assign unused = &{imem_addr_i[1:0], dmem_addr_i[1:0]};

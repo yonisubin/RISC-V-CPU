@@ -413,7 +413,7 @@ module core
 
   assign access       = ctrl_ex.load || ctrl_ex.store;
   assign dmem_addr_o  = addr_ex;
-  assign dmem_req_o   = ok_ex && !stall_mem && access && !misaligned && !dmem_err_i && !dmem_mmio_i;
+  assign dmem_req_o   = ok_ex && !stall_mem && access && !misaligned;
   assign dmem_we_o    = ctrl_ex.store;
 
   // Peripheral registers only take whole words.

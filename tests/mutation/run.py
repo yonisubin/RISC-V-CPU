@@ -51,20 +51,21 @@ BUGS = [
     ("not-taken misprediction ignored", CORE,
      "taken != id_ex_q.predicted_taken", "taken && !id_ex_q.predicted_taken"),
     ("ID redirect during a stall", CORE, "!if_id_q.fetch_err && !stall_id && predict", "!if_id_q.fetch_err && predict"),
-    ("JALR keeps bit 0", CORE, "{alu_result[31:1], 1'b0}", "alu_result"),
+    ("JALR keeps bit 0", CORE, "{addr_ex[31:1], 1'b0}", "addr_ex"),
     ("FENCE.I does not refetch", CORE, "(ctrl_ex.fence_i) begin\n      redirect_ex = ok_ex && !stall_ex;",
      "(ctrl_ex.fence_i) begin\n      redirect_ex = 1'b0;"),
     # Fetch and memory arbitration
     ("fetch ignores lost grant", FETCH, "valid_o <= imem_gnt_i;", "valid_o <= imem_gnt_i || 1'b1;"),
     ("fetch wins over data", MEMORY, "assign imem_gnt_o = !d_use_imem;", "assign imem_gnt_o = 1'b1;"),
-    ("load data from the wrong RAM", MEMORY, "rsel_imem_q ? i_rdata : d_rdata", "rsel_imem_q && 1'b0 ? i_rdata : d_rdata"),
+    ("load data from the wrong RAM", MEMORY, "dsel_iram_q <= dmem_req_i && d_sel_imem", "dsel_iram_q <= dmem_req_i && d_sel_dmem"),
+    ("address from a stale base register", CORE, "addr_ex = rs1_ex +", "addr_ex = id_ex_q.rs1 +"),
     ("fetch fault not reported", MEMORY, "fetch_err_q <= !fetch_ok;", "fetch_err_q <= 1'b0 && fetch_ok;"),
     # Traps
     ("store after a trap still writes", CORE,
      "assign ok_ex = id_ex_q.valid && !id_ex_q.exc && !older_exc;", "assign ok_ex = id_ex_q.valid && !id_ex_q.exc;"),
     ("only MEM traps block stores", CORE, "ex_mem_q.exc || mem_wb_q.exc;", "ex_mem_q.exc;"),
-    ("misaligned store still writes", CORE, "access && !misaligned && !dmem_err_i", "access && !dmem_err_i"),
-    ("misaligned jump not caught", CORE, "(ctrl_ex.jalr && alu_result[1]) ||", "1'b0 ||"),
+    ("misaligned store still writes", CORE, "access && !misaligned;", "access;"),
+    ("misaligned jump not caught", CORE, "(ctrl_ex.jalr && addr_ex[1]) ||", "1'b0 ||"),
     ("trap does not flush ID", CORE, "!redirect_ex && !trap;", "!redirect_ex;"),
     ("trap returns to the wrong vector", CORE, "(trap ? trap_vector :", "(trap ? {trap_vector[31:3], 3'b0} :"),
     ("mtval holds the pc for illegal", CORE, "id_ex_d.tval = if_id_q.instr;", "id_ex_d.tval = if_id_q.pc;"),
@@ -99,7 +100,7 @@ BUGS = [
 ]  # fmt: skip
 
 # Quickest first; each bug stops at the first layer that notices it.
-LAYERS = ["lockstep", "traps", "interrupts", "isa", "unit"]
+LAYERS = ["lockstep", "traps", "interrupts", "memory", "isa", "unit"]
 
 
 def plant(index: int) -> tuple[str, list[str], str]:
