@@ -218,11 +218,14 @@ int main(int argc, char** argv) {
 
     uint64_t retired = 0;
     std::mt19937 rng(seed + 1);
-    uint32_t irq = 0;
+    uint32_t irq = 0, long_wait = 0;
     for (uint64_t cycle = 1; cycle <= max_cycles; cycle++, sim.tick()) {
       const Vtb_top& o = sim.out();
       if (irqs && rng() % 64 == 0) irq |= 1u << rng() % 3;
-      if (mmio_wait || irqs) sim.drive(mmio_wait && rng() % 2, irq);
+      // Mostly short waits; now and then one that outlasts a divide
+      if (mmio_wait && long_wait) long_wait--;
+      else if (mmio_wait && rng() % 256 == 0) long_wait = 40;
+      if (mmio_wait || irqs) sim.drive(mmio_wait && (long_wait || rng() % 2), irq);
       // mcause 3, 7 and 11 are bits 0, 1 and 2 of irq_i
       if (o.trap_o && o.trap_irq_o) irq &= ~(1u << o.trap_cause_o / 4);
       if (o.trap_o) {

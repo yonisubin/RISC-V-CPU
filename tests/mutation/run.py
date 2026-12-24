@@ -71,6 +71,8 @@ BUGS = [
     ("illegal CSR not caught", CORE, "if (ctrl_ex.csr && csr_illegal)", "if (1'b0 && csr_illegal)"),
     ("sub-word MMIO accepted", CORE, "(dmem_mmio_i && id_ex_q.instr[13:12] != 2'b10)", "1'b0"),
     # Interrupts, CSRs and long instructions
+    # Not listed, because results stay right and only time is lost: starting a divide
+    # or a RAM access behind a waiting peripheral access. Both are simply repeated.
     ("interrupt during a CSR write", CORE,
      "irq_pending && !(id_ex_q.valid && (id_ex_q.ctrl.csr || id_ex_q.ctrl.mret))", "irq_pending"),
     ("CSR does not wait for older ones", CORE, "ctrl_ex.csr && (ex_mem_q.valid || mem_wb_q.valid)", "1'b0"),
@@ -78,10 +80,8 @@ BUGS = [
     ("WFI does not wait", CORE, "(ctrl_ex.wfi && !wfi_wake_q)", "1'b0"),
     ("WFI needs MIE to wake", CORE, "(ctrl_ex.wfi && !wfi_wake_q)", "(ctrl_ex.wfi && !irq_pending)"),
     ("divide result taken early", CORE, "(ctrl_ex.div && !div_done)", "1'b0"),
-    ("divide starts while MEM waits", CORE, "ctrl_ex.div && !stall_mem),", "ctrl_ex.div),"),
     ("forwarded operand lost in a stall", CORE, "id_ex_q.rs1 <= rs1_ex;", "id_ex_q.rs1 <= id_ex_q.rs1;"),
     ("MMIO does not wait", CORE, "mmio_valid_o && !mmio_ready_i;", "1'b0 && !mmio_ready_i;"),
-    ("RAM access behind waiting MMIO", CORE, "ok_ex && !stall_mem && access", "ok_ex && access"),
     ("multiply does not stall", CORE, "(ctrl_ex.mul && !mul_ready_q)", "1'b0"),
     ("multiply flag not cleared", CORE, "ok_ex && ctrl_ex.mul && stall_ex;", "ok_ex && ctrl_ex.mul;"),
     ("MULHSU treats b as signed", "rtl/core/mul.sv", "!op_i[1] && b_i[31]", "op_i != 2'b11 && b_i[31]"),

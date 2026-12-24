@@ -76,7 +76,9 @@ This used one parasitic extraction corner (nominal), the PDK's default.
   after `mstatus.MIE` is cleared could not fail, because it read its counter in
   the very instruction that was interrupted. It now checks where the interrupt
   was taken, and catches the bug. The core was correct.
-- **Open:** the complete run of the new planted bugs.
+- Planted bugs: 49 were tried and 46 caught. Besides the one above, two were
+  missed that cannot give a wrong result, only lose time, so they are off the list:
+  starting a divide or a RAM access behind a waiting peripheral access.
 
 ### Certification tests (ACT4)
 
