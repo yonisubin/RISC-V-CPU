@@ -135,6 +135,11 @@ straps are 6 um wide and 2 um apart, in 23 places. The required spacing of 2 um 
 met. KLayout's version of this rule, when switched on, does not report these
 places.
 
+`chip/trim_straps.py` removes this violation in the routed database, without
+placement or routing: straps of 5 um with a gap of 4 um. It is not part of the
+flow. After it, the flow goes on from `OpenROAD.CheckAntennas-1`, and every check
+on the layout has to run again.
+
 ## Checks on the pads' real layout
 
 LVS sees the pads only as outlines from their LEF files. This has two effects.
