@@ -4,7 +4,7 @@
   run.py core                     pipelined core, RV32I
   run.py core --isa rv32im --csr  with M (replacement operations) and CSR checks
   run.py single                   reference core tb/ref/core_single.sv
-  run.py single --selftest        inject bugs; each must fail its check
+  run.py single --selftest        inject bugs; each must fail its check (also for core)
 
 Exits 1 unless at least one check ran and every check passed. A pass means no
 counterexample within the depth in <core>.cfg, not a proof for all time.
@@ -42,6 +42,12 @@ BUGS = [
      "pc <= redirect ? target : pc4 + {31'd0, pc[4]} * 4", "pc_fwd_ch0"),
     ("byte-io-allowed", "single", "tests/formal/wrapper_single.sv", " || (io && dmem_be != 4'b1111)",
      "", "insn_sb_ch0"),
+    # In modules the pipeline shares or instantiates, so they hold however core.sv is written.
+    ("sra-as-srl", "core", "rtl/core/alu.sv", "op_i == ALU_SRA && a_i[31]", "1'b0", "insn_sra_ch0"),
+    ("lost-write-x7", "core", "rtl/core/regfile.sv", "we_i && rd_addr_i != '0)",
+     "we_i && rd_addr_i != '0 && rd_addr_i != 5'd7)", "reg_ch0"),
+    ("csrrc-ignored", "core", "rtl/core/csr.sv", "rdata_o & ~wdata_i", "rdata_o",
+     "csrc_any_mscratch_ch0"),
 ]
 
 
@@ -107,8 +113,6 @@ def solve(directory, check, timeout):
     result = status.read_text().split()[0] if status.exists() else "ERROR"
     if result == "PASS" and r.returncode:
         result = "ERROR"
-    if result == "ERROR":
-        print(f"{check}:\n" + "\n".join((r.stdout + r.stderr).splitlines()[-8:]))
     return result, time.time() - start
 
 
@@ -169,15 +173,22 @@ def main():
         if not need.exists():
             sys.exit(f"formal: {need} is missing; run tools/setup.sh formal")
     if args.selftest:
+        args.csr = args.core == "core"
         return selftest(args)
 
     start = time.time()
-    _, results = run(args, sources(args.core, args.isa), args.core, args.only)
+    directory, results = run(args, sources(args.core, args.isa), args.core, args.only)
     bad = [c for c, (r, _) in results.items() if r != "PASS"]
     what = "instructions reachable" if args.cover else "formal checks passed"
     print(f"{len(results) - len(bad)} of {len(results)} {what} in {time.time() - start:.0f} s")
     if bad:
         print("not passed:", " ".join(bad))
+    broken = [c for c, (r, _) in results.items() if r == "ERROR"]
+    if broken:
+        # Usually one build error that hits every check, so show the first only.
+        logs = [f for f in (directory / broken[0]).glob("**/*.log")] + [directory / broken[0] / "logfile.txt"]
+        lines = [x for f in logs if f.exists() for x in f.read_text().splitlines() if "error" in x.lower()]
+        print(f"{broken[0]} did not run:", *lines[:10], f"see {directory / broken[0]}", sep="\n  ")
     return bool(results) and not bad
 
 

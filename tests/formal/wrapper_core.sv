@@ -73,15 +73,24 @@ module rvfi_wrapper (
 `endif
 
 `ifdef RISCV_FORMAL_CSR_MSCRATCH
-  // What the ISA says a retired CSR instruction reads and writes. The checks
-  // then compare each read of mscratch with the writes before it.
+  // riscv-formal wants each CSR access described next to the instruction. This
+  // derives it from the retired instructions alone: `model` is what mscratch
+  // must hold after them, starting from its reset value. The csrc_any check
+  // compares what later reads return with it.
+  reg [31:0] model;
   wire csr = rvfi_valid && !rvfi_trap && rvfi_insn[6:0] == 7'b1110011 &&
              rvfi_insn[13:12] != 0 && rvfi_insn[31:20] == 12'h340;
+  wire csr_write = csr && (!rvfi_insn[13] || rvfi_insn[19:15] != 0);
   wire [31:0] arg = rvfi_insn[14] ? {27'd0, rvfi_insn[19:15]} : rvfi_rs1_rdata;
-  assign rvfi_csr_mscratch_rmask = csr && rvfi_insn[11:7] != 0 ? 32'hFFFF_FFFF : 32'd0;
-  assign rvfi_csr_mscratch_rdata = rvfi_rd_wdata;
-  assign rvfi_csr_mscratch_wmask = !csr ? 32'd0 : rvfi_insn[13] ? arg : 32'hFFFF_FFFF;
-  assign rvfi_csr_mscratch_wdata = !rvfi_insn[13] ? arg : rvfi_insn[12] ? 32'd0 : 32'hFFFF_FFFF;
+  wire [31:0] next = !rvfi_insn[13] ? arg : rvfi_insn[12] ? model & ~arg : model | arg;
+  always @(posedge clock) begin
+    if (reset) model <= 0;
+    else if (csr_write) model <= next;
+  end
+  assign rvfi_csr_mscratch_rmask = csr ? 32'hFFFF_FFFF : 32'd0;
+  assign rvfi_csr_mscratch_rdata = rvfi_insn[11:7] != 0 ? rvfi_rd_wdata : model;
+  assign rvfi_csr_mscratch_wmask = csr_write ? 32'hFFFF_FFFF : 32'd0;
+  assign rvfi_csr_mscratch_wdata = next;
 `endif
 
 `ifdef RISCV_FORMAL_BUS
