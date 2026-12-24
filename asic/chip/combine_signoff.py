@@ -8,7 +8,11 @@ timing. Each STEP is the folder of a finished step that started from its fill
 insertion. DRC_JSON is the merged.json of klayout_drc.py, FILL_JSON and
 SUPPLY_JSON are the records of check_fill.py and check_supplies.py. OVERLAP is
 the folder of Magic.SpiceExtraction with MAGIC_EXT_USE_GDS, on the layout with or
-without fill, or the record of pad_ring.py. OUT can then be given to pad_slew.tcl and check_signoff.py.
+without fill, or the record of pad_ring.py, or both with a comma between them:
+then the extraction of the whole chip decides. OUT can then be given to pad_slew.tcl and check_signoff.py.
+
+A Magic.DRC step that ran with magic_drc_reduced.yaml is kept apart from the full
+one, which check_signoff.py asks for by default. Both may be given.
 
 It fails if a step started from another layout, or if two steps disagree.
 """
@@ -45,7 +49,7 @@ def last(run: Path, name: str) -> Path:
 
 
 def main(
-    run: str, out: str, drc: str, fill: str, supply: str, overlap: str, *steps: str
+    run: str, out: str, drc: str, fill: str, supply: str, overlaps: str, *steps: str
 ) -> int:
     run, out = Path(run), Path(out)
     base = load(last(run, "openroad-fillinsertion") / "state_out.json")
@@ -62,6 +66,7 @@ def main(
     changes = {}
     final_gds = None
     seen = set()
+    reduced = None
 
     def add(who: str, metrics: dict):
         for key, value in metrics.items():
@@ -83,6 +88,11 @@ def main(
             final_gds = final_gds or (gds, before["gds"])
             if gds != final_gds[0]:
                 problems.append(f"{step}: other GDS")
+        if name == "magic-drc":
+            if load(step / "config.json").get("MAGIC_DRC_MAGLEFS"):
+                errors = after["metrics"]["magic__drc_error__count"]
+                reduced = {"gds": sha256(before["gds"]), "errors": errors}
+                continue
         seen.add(name)
         # Only what this step measured, not what it was handed.
         own = {
@@ -91,6 +101,9 @@ def main(
             if key not in before["metrics"] or before["metrics"][key] != value
         }
         add(str(step), own)
+    if reduced and "magic-drc" not in seen:
+        print("note: only the reduced Magic DRC was given")
+        seen.add("magic-drc")
     problems += [f"no {name} step given" for name in sorted(NEEDED - seen)]
 
     result = load(Path(drc))
@@ -101,7 +114,9 @@ def main(
 
     # Results on the real layout that LibreLane has no metric for. The check
     # script compares their GDS again.
-    fill, supply, overlap = load(Path(fill)), load(Path(supply)), Path(overlap)
+    fill, supply, overlap = load(Path(fill)), load(Path(supply)), None
+    for given in map(Path, sorted(overlaps.split(","), key=lambda p: Path(p).is_dir())):
+        overlap = given  # a folder, so the whole chip, comes last
     if overlap.is_dir():
         if load(overlap / "config.json").get("MAGIC_EXT_USE_GDS") is not True:
             problems.append(f"{overlap} did not read the GDS")
@@ -118,6 +133,7 @@ def main(
         "fill": fill,
         "supplies": supply,
         "overlaps": overlap,
+        **({"reduced_magic_drc": reduced} if reduced else {}),
     }
 
     for problem in problems:

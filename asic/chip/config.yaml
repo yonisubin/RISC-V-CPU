@@ -97,6 +97,8 @@ INSERT_ECO_BUFFERS:
   - {target: "u_soc.u_mem.u_dmem.gen_bank[0].u_ram/A_DIN[4]", buffer: sg13g2_buf_8, placement: [2224.70, 1028.16]}
   - {target: "u_soc.u_mem.u_imem.gen_bank[3].u_ram/A_MEN", buffer: sg13g2_buf_8, placement: [1933.04, 1028.16]}
 
+# Runs IHP's fill script, with its slow first stage in parallel.
+MAGIC_FILLER_SCRIPT: dir::fill_parallel.py
 MAGIC_FILLER_OPTIONS: ["-dist"]
 
 # Pads, nine per side: five signals and one pair each of core and IO supply.

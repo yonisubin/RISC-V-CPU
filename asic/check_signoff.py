@@ -3,6 +3,11 @@
 
 A metric that is missing counts as a failure: LibreLane can skip a check with
 only a warning, and a check that did not run must not look like a pass.
+
+  check_signoff.py [--reduced-magic-drc] RUN_DIR
+
+The option accepts Magic's DRC with the SRAMs as outlines while the full one has
+not finished. A full one that did finish always decides. See asic/README.md.
 """
 
 import hashlib
@@ -46,6 +51,12 @@ PAD_SLEW_LIMIT = 3.50
 
 # The one pin that is open on purpose: the input side of the output-only pad.
 OPEN_PIN = "u_pad_uart_tx/p2c"
+
+
+# The default in IHP's cell library. Antenna diodes count as loads there, so on
+# the nets that the report lists, only the gates are held to it.
+FANOUT_LIMIT = 8
+DIODE = re.compile(r"ANTENNA_\w+$")
 
 
 def is_chip(run_dir: Path) -> bool:
@@ -102,6 +113,52 @@ def slew_problems(run_dir: Path, metrics: dict) -> list[str]:
                 problems.append(f"{pin}: driven edge not checked, run pad_slew.tcl")
             elif not 0 < slew <= PAD_SLEW_LIMIT:
                 problems.append(f"{pin}: driven edge {slew} ns, limit {PAD_SLEW_LIMIT}")
+    return problems
+
+
+def fanout_problems(run_dir: Path, count: int) -> list[str]:
+    """No listed net may drive more than FANOUT_LIMIT gates, without diodes."""
+    reports = sorted(
+        run_dir.glob("*-openroad-stapostpnr"), key=lambda p: int(p.name.split("-")[0])
+    )
+    try:
+        text = (reports[-1] / CORNERS[-1] / "checks.rpt").read_text()
+        (netlist,) = (run_dir / "final" / "nl").glob("*.v")
+        cells = netlist.read_text()
+    except (OSError, IndexError, ValueError):
+        return ["no fanout report or netlist"]
+    section = re.search(r"^max fanout$(.*?)(?=^max |^=====|\Z)", text, re.M | re.S)
+    # The slack column is empty where it is -1.
+    rows = re.findall(
+        r"^(\S+)/(\w+)\s+\d+\s+(\d+)\s+(?:-\d+\s+)?\(VIOLATED\)",
+        section[1] if section else "",
+        re.M,
+    )
+    problems = []
+    if len(rows) != count:
+        problems.append(f"{count} counted, {len(rows)} listed")
+
+    pins = {}  # (cell, pin): net
+    loads = {}  # net: names of the cells on it
+    cell_text = r"^\s*\w+\s+(\\\S+|\w+)\s*\((\s*\..*?)\);"
+    for cell in re.finditer(cell_text, cells, re.M | re.S):
+        name = cell[1].replace("\\", "")
+        for pin, value in re.findall(r"\.(\w+)\s*\(([^()]*)\)", cell[2]):
+            # A bus pin has a list of nets: {a, b, c}.
+            for net in value.strip().strip("{}").split(","):
+                net = net.strip()
+                pins[name, pin] = net
+                loads.setdefault(net, []).append(name)
+    for cell, pin, total in rows:
+        cell = cell.replace("\\", "")
+        on_net = list(loads.get(pins.get((cell, pin)), []))
+        if cell in on_net:
+            on_net.remove(cell)
+        if len(on_net) != int(total):
+            problems.append(f"{cell}: {total} loads reported, {len(on_net)} in netlist")
+        gates = [name for name in on_net if not DIODE.match(name)]
+        if len(gates) > FANOUT_LIMIT:
+            problems.append(f"{cell} drives {len(gates)} gates")
     return problems
 
 
@@ -166,14 +223,29 @@ def layout_problems(run_dir: Path, metrics: dict) -> dict[str, tuple[object, boo
         ok = checks["overlaps"].get("outline") == metrics.get(
             "magic__illegal_overlap__count"
         )
-        value = "0, pad ring above Metal5" if ok else "other outlines"
+        value = "0, pad ring from Metal2 up" if ok else "other outlines"
     elif method != "whole chip" and ok:
         value, ok = f"unknown method {method}", False
     results[names["overlaps"]] = (value, ok)
     return results
 
 
-def main(run_dir: str) -> int:
+def reduced_magic_drc(run_dir: Path) -> tuple[object, bool]:
+    """Magic's DRC with the SRAMs as outlines, on the final GDS."""
+    try:
+        checks = json.loads((run_dir / "final" / "chip_checks.json").read_text())
+        (gds,) = (run_dir / "final" / "gds").glob("*.gds")
+        with gds.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+        check = checks["reduced_magic_drc"]
+        if check["gds"] != digest:
+            return "other GDS", False
+        return check["errors"], check["errors"] == 0
+    except (OSError, ValueError, KeyError):
+        return None, False
+
+
+def main(run_dir: str, reduced_magic: bool = False) -> int:
     path = Path(run_dir) / "final" / "metrics.json"
     if not path.is_file():
         print(f"FAIL: {path} not found; the flow did not finish")
@@ -181,6 +253,7 @@ def main(run_dir: str) -> int:
     metrics = json.loads(path.read_text())
     failed = False
     exceptions = False
+    reduced = False
 
     def report(name, value, ok):
         nonlocal failed
@@ -196,6 +269,11 @@ def main(run_dir: str) -> int:
     for name, key in checks.items():
         value = metrics.get(key)
         ok = value == 0
+        if name == "Magic DRC" and value is None and reduced_magic:
+            value, ok = reduced_magic_drc(Path(run_dir))
+            if ok:
+                name, value = "Magic DRC: reduced", "0, SRAM interiors not checked"
+                reduced = True
         if name == "Illegal overlaps" and value and is_chip(Path(run_dir)):
             # Counted on the pads' outlines; see asic/README.md.
             print(f"note  {'Overlaps on outlines':<32} {value}, judged in the GDS")
@@ -216,6 +294,18 @@ def main(run_dir: str) -> int:
             value = f"{value}, all accepted exceptions" if ok else value
         report(name, value, ok)
 
+    fanout = metrics.get("design__max_fanout_violation__count")
+    if fanout and is_chip(Path(run_dir)):
+        problems = fanout_problems(Path(run_dir), fanout)
+        for problem in problems:
+            print(f"      {problem}")
+        ok = not problems
+        exceptions |= ok
+        text = f"{fanout} nets, at most {FANOUT_LIMIT} gates, rest antenna diodes"
+        report("Max fanout", text if ok else fanout, ok)
+    else:
+        report("Max fanout", fanout, fanout == 0)
+
     if is_chip(Path(run_dir)):
         for name, (value, ok) in layout_problems(Path(run_dir), metrics).items():
             report(name, value, ok)
@@ -228,11 +318,17 @@ def main(run_dir: str) -> int:
             report(f"{kind} {corner}", shown, ok)
 
     passed = "PASSED, with the exceptions above" if exceptions else "PASSED"
+    if reduced:
+        passed += ". Magic DRC: reduced, SRAM interiors not checked"
     print("SIGN-OFF", "FAILED" if failed else passed)
     return failed
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit(f"usage: {sys.argv[0]} RUN_DIR")
-    sys.exit(main(sys.argv[1]))
+    arguments = sys.argv[1:]
+    option = "--reduced-magic-drc" in arguments
+    if option:
+        arguments.remove("--reduced-magic-drc")
+    if len(arguments) != 1 or arguments[0].startswith("-"):
+        sys.exit(f"usage: {sys.argv[0]} [--reduced-magic-drc] RUN_DIR")
+    sys.exit(main(arguments[0], option))

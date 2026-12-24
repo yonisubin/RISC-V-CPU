@@ -48,7 +48,8 @@ statements about what the pads reach must be checked again after an RTL change.
 
 The slew check is not clean. `gen_gpio[2]` and `[4]` exceed the 3.50 ns limit on
 `pad` at the slow corner, by 0.008 ns on the routed chip. `check_signoff.py`
-accepts exactly these two pins, at that corner, up to 3.60 ns. It fails on any other pin and on any larger value.
+accepts exactly these two pins, at that corner, up to 3.60 ns. It fails on any
+other pin and on any larger value.
 
 The violating value is the library's figure for switching the output off, when
 the pad stops driving the wire. It is not an edge that the pad drives. Measured
@@ -59,13 +60,31 @@ before routing:
 - It meets the limit only if the edge on the output enable is faster than about
   0.11 ns.
 
-Buffers next to the enable pins achieve that for the other twelve GPIO pads.
-SRAMs lie beside these four, so the nearest place for a buffer is 311 to 355 um
-away. A buffer of twice the size there still gave 3.52 ns.
+The other fourteen GPIO pads meet the limit, most of them through a buffer next
+to the enable pin. SRAMs lie beside these two, so the nearest place for a buffer
+is more than 300 um away. A buffer of twice the size there still gave 3.52 ns.
 
 The driven edges stay checked. The timing report shows only the slowest edge of
 each pin, so `chip/pad_slew.tcl` measures them separately after routing, and
 `check_signoff.py` fails without its result.
+
+## Fanout
+
+The fanout check is not clean: 31 nets of the routed chip have more than 8 loads,
+the worst 36. The 8 is the default in IHP's cell library, which counts pins and
+gives no limit for single cells. None of these nets drives more than 8 gates. The
+other loads are the diodes that protect the gates from antenna damage. What a
+driver can handle is checked with the extracted wires, as slew and capacitance.
+`check_signoff.py` counts the gates on each listed net in the netlist and fails
+above 8.
+
+## IR drop
+
+This is for information only: the flow sets no limit. At the typical corner the
+worst drop is 0.28 mV on VDD and 0.16 mV on VSS. The figure is optimistic. It
+assumes the tool's default switching activity, which gives 2.4 mW for the whole
+chip, and not the activity of a real program. The drop grows in proportion to the
+power, so 100 times the power would give about 28 mV, or 2.3% of 1.2 V.
 
 ## Buffers added after routing
 
@@ -82,6 +101,23 @@ output-only pad caused antenna errors. Its input side, `u_pad_uart_tx/p2c`, is
 left open on purpose. `check_signoff.py` requires that the report of disconnected
 pins lists exactly this pin.
 
+## Magic DRC and the SRAMs
+
+Magic's DRC of the whole chip takes very long, probably because the power straps
+cross all 16 SRAMs and it works through their contents again. `check_signoff.py`
+asks for this full run by default, and once it has finished, its result decides.
+
+`chip/magic_drc_reduced.yaml` gives Magic only the outline of the SRAM. With
+`--reduced-magic-drc`, `check_signoff.py` accepts that run while the full one has
+not finished, and says so in its result. The reduced run does not check:
+
+- the inside of the SRAMs;
+- the spacing between the chip's wires and the real shapes in the SRAMs. It only
+  checks the spacing to the outline.
+
+KLayout's DRC checks both, with IHP's full rule deck. The full Magic run should
+finish, without violations, before a tape-out.
+
 ## Checks on the pads' real layout
 
 LVS sees the pads only as outlines from their LEF files. This has two effects.
@@ -92,6 +128,20 @@ pads. The sign-off report shows this count but does not judge it. Instead the
 extraction runs once more on the GDS (`Magic.SpiceExtraction` with
 `MAGIC_EXT_USE_GDS`), where the pads have their real shapes, and there the count
 must be zero.
+
+On the whole chip that takes very long. `chip/pad_ring.py` may stand in until it
+has finished. It cuts the pad ring out of the GDS, with everything that touches
+it, for the same extraction, and requires that:
+
+- every overlap on the outlines lies in the pad ring, on a layer that the cut-out
+  covers;
+- the cut-out has no overlap;
+- two planted conflicts, in Metal3 and TopMetal1, are reported.
+
+The cut-out covers Metal2 to TopMetal2. Metal1 and the layers below it are not
+covered, and a planted conflict with a MIM capacitor was not reported. KLayout's
+DRC and LVS cover the rest. If the extraction of the whole chip finishes, its
+count decides.
 
 LVS also cannot tell which supply rail inside a pad a power via lands on.
 `chip/check_supplies.py` follows the real metal instead. Every bondpad of a
