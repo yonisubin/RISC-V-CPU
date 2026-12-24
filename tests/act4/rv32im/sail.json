@@ -41,7 +41,7 @@
       "load_guest_page_fault": false,
       "samo_guest_page_fault": false,
       "fetch_guest_page_fault": false,
-      "software_breakpoint": false,
+      "software_breakpoint": true,
       "hardware_breakpoint": false,
       "load_address_misaligned": true,
       "load_access_fault": true,

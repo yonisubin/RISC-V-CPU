@@ -46,9 +46,9 @@ params:
   MTVEC_BASE_ALIGNMENT_VECTORED: 4
   MTVEC_ILLEGAL_WRITE_BEHAVIOR: custom
 
-  # mtval holds the faulting address or instruction, and 0 for EBREAK and ECALL
+  # mtval holds the faulting address or instruction, the PC for EBREAK, 0 for ECALL
   MTVAL_WIDTH: 32
-  REPORT_VA_IN_MTVAL_ON_BREAKPOINT: false
+  REPORT_VA_IN_MTVAL_ON_BREAKPOINT: true
   REPORT_VA_IN_MTVAL_ON_LOAD_MISALIGNED: true
   REPORT_VA_IN_MTVAL_ON_STORE_AMO_MISALIGNED: true
   REPORT_VA_IN_MTVAL_ON_INSTRUCTION_MISALIGNED: true

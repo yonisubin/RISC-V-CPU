@@ -78,18 +78,20 @@ def run_one(args, elf: Path) -> tuple[bool, str]:
     except subprocess.TimeoutExpired:
         return False, f"TIMEOUT {elf.name}: no result after {args.timeout} s"
     text = (ran.stdout + ran.stderr).strip()
-    ok = ran.returncode == 0 and ("SUCCESS" if args.sail else "PASS") in text
-    last = text.splitlines()[-1] if text else f"exit code {ran.returncode}, no output"
-    return ok, last.replace(str(elf), elf.name) if not args.sail else f"{elf.name}: {last}"
+    result = r"^SUCCESS" if args.sail else r"^PASS  "
+    ok = ran.returncode == 0 and re.search(result, text, re.M) is not None
+    if ok:  # the program's own messages matter only when it fails
+        text = text.splitlines()[-1]
+    return ok, f"{elf.name}: exit code {ran.returncode}\n{text}" if not ok else f"{elf.name}: {text}"
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     where = p.add_mutually_exclusive_group(required=True)
-    where.add_argument("--sim", type=Path, help="simulator with the chip's 64 KiB RAMs")
+    where.add_argument("--sim", type=Path, help="simulator from build_sim.sh")
     where.add_argument("--sail", action="store_true", help="check the programs on Sail instead")
     where.add_argument("--build-only", action="store_true")
-    p.add_argument("--sim-large", type=Path, help="simulator with 256 KiB RAMs")
+    p.add_argument("--sim-large", type=Path, help="the same with 256 KiB RAMs")
     p.add_argument("--config", default="rv32im", choices=["rv32im", "rv32i"])
     p.add_argument("--tools", type=Path, default=Path(os.environ.get("RV_TOOLS", "/opt/rv")))
     p.add_argument("--out", type=Path, default=ROOT / "build/act4")

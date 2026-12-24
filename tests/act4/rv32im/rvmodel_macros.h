@@ -13,6 +13,7 @@
   .pushsection .tohost, "aw", @progbits             ; \
   .balign 8; .global tohost; tohost: .dword 0       ; \
   .balign 8; .global fromhost; fromhost: .dword 0   ; \
+  .global sim_console; sim_console: .word 0         ; \
   .popsection
 
 #define RVMODEL_HALT(_CODE) \
@@ -25,8 +26,16 @@
 #define RVMODEL_HALT_PASS RVMODEL_HALT(1)
 #define RVMODEL_HALT_FAIL RVMODEL_HALT(3)
 
-// No console
-#define RVMODEL_IO_WRITE_STR(_R1, _R2, _R3, _STR_PTR)
+// The simulator prints each nonzero word written to `sim_console` as a
+// character. Failing tests explain themselves this way.
+#define RVMODEL_IO_WRITE_STR(_R1, _R2, _R3, _STR_PTR) \
+  la _R2, sim_console       ; \
+1: lbu _R1, 0(_STR_PTR)     ; \
+  beqz _R1, 2f              ; \
+  sw _R1, 0(_R2)            ; \
+  addi _STR_PTR, _STR_PTR, 1; \
+  j 1b                      ; \
+2:
 
 // Unmapped in every memory map we use
 #define RVMODEL_ACCESS_FAULT_ADDRESS 0x40000000
