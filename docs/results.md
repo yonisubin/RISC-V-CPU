@@ -65,7 +65,7 @@ This used one parasitic extraction corner (nominal), the PDK's default.
 | `rv32ui`, `rv32um`, `rv32mi` (stock environment) | 127 of 127 runs pass |
 | Trap cases | 56 of 56 |
 | Directed interrupt tests | Pass without and with random peripheral wait states (5 seeds) |
-| Random programs against Spike | 3.0 million instructions (seeds 9000 to 9079), no mismatches, 44,399 interrupts at random times |
+| Random programs against Spike | 4.0 million instructions (seeds 20000 to 20107), no mismatches, 57,867 interrupts at random times |
 
 - Left out of `rv32mi`: `breakpoint` (needs debug trigger registers) and
   `pmpaddr` (needs physical memory protection). Neither is in the spec.
@@ -74,3 +74,10 @@ This used one parasitic extraction corner (nominal), the PDK's default.
   none had happened.
 - **Open:** the M5 gate also asks for ACT4 at 100%, which has not been run.
 - **Open:** the new planted bugs have not been run yet.
+
+## M6: SoC
+
+`make soc`: 4 of 4 pass. The SoC starts from the boot ROM with random RAM contents,
+loads a program through its serial pins and prints "hello world", on the pipeline
+and on the single-cycle core. The other two tests check the peripherals over the
+bus and that the ROM matches its source.

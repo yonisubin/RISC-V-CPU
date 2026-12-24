@@ -95,8 +95,15 @@ module core
   assign mmio_addr_o  = addr;
   assign mmio_wdata_o = dmem_wdata_o;
 
-  assign retire_o.rd_we = rd_we;
-  assign retire_o.mem   = '{req: req, we: we, be: dmem_be_o, addr: addr, wdata: dmem_wdata_o};
+  // Trace fields that only the pipeline provides
+  assign retire_o.trap    = 1'b0;
+  assign retire_o.irq     = 1'b0;
+  assign retire_o.cause   = '0;
+  assign retire_o.rs1     = '0;
+  assign retire_o.rs2     = '0;
+  assign retire_o.next_pc = '0;
+  assign retire_o.rd_we   = rd_we;
+  assign retire_o.mem   = '{req: req, we: we, be: dmem_be_o, addr: addr, wdata: dmem_wdata_o, rdata: '0};
 
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin

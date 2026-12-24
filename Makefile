@@ -14,7 +14,7 @@ HARNESS := tb/sim/sim_main.cpp tb/sim/elf_loader.h
 SIM     := $(BUILD)/sim/Vtb_top
 SIM_REF := $(BUILD)/sim-ref/Vtb_top
 
-.PHONY: all lint unit sim smoke isa traps interrupts lockstep mutate test gds-smoke clean
+.PHONY: all lint unit sim smoke isa traps interrupts lockstep mutate soc test gds-smoke clean
 all: lint test
 
 lint:
@@ -77,7 +77,11 @@ lockstep: $(SIM)
 mutate:
 	python3 tests/mutation/run.py
 
-test: unit smoke isa traps interrupts lockstep
+# Boots the SoC from ROM and loads a program over its UART
+soc:
+	python3 -m pytest -q -n 2 tb/soc/test_soc.py
+
+test: unit soc smoke isa traps interrupts lockstep
 
 # Counter from RTL to GDSII; fails if any timing, DRC, LVS or antenna check does.
 gds-smoke:
