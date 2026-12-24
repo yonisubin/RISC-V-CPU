@@ -4,8 +4,9 @@ A 32-bit RV32IM processor with a 5-stage pipeline and a small SoC around it,
 written in SystemVerilog and taken from RTL to a chip layout with open-source
 tools only. The target process is IHP SG13G2 (130 nm).
 
-**Status:** M0 (tools and flow) is complete. The core itself starts with M1; see
-the milestones in the [specification](docs/SPEC.md#milestones).
+**Status:** M1 is complete: a single-cycle RV32I core runs the official
+instruction tests in simulation. Next is the 5-stage pipeline (M2); see the
+milestones in the [specification](docs/SPEC.md#milestones).
 
 ## Getting started
 
@@ -13,7 +14,7 @@ On Ubuntu 24.04:
 
 ```sh
 tools/setup.sh        # installs pinned tools into /opt/rv (override with RV_TOOLS)
-make lint test        # lint, unit tests, simulator smoke test
+make lint test        # lint, unit tests, instruction tests
 make gds-smoke        # takes a small counter from RTL to a checked GDSII layout
 ```
 
@@ -26,6 +27,7 @@ also builds Spike from source, which takes several minutes.
 | --- | --- |
 | `rtl/` | Synthesizable core and SoC |
 | `tb/` | cocotb unit tests and the Verilator simulator |
+| `tests/` | Instruction and trap tests |
 | `sw/` | Linker script and programs |
 | `asic/` | Layout flow configuration and sign-off checks |
 | `tools/` | Toolchain setup |

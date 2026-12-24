@@ -16,6 +16,8 @@ Why the design is the way it is. The specification says *what*; this says *why*.
 | 10 | ACT4 instead of RISCOF | RISCOF is deprecated upstream. |
 | 11 | Own random program generator instead of `riscv-dv` | `riscv-dv` needs a UVM-capable simulator. |
 | 12 | Formal verification required, not optional | A bug in silicon cannot be patched. |
+| 13 | The single-cycle core lives in `tb/ref/`, not `rtl/` | It needs memories with combinational reads, which the SRAM macros do not have. It exists to prove the shared modules and to serve as a simple reference. |
+| 14 | Reset every register in the register file | SG13G2 flip-flops all have a reset pin, so it costs little and makes simulation match the chip. |
 
 ## Flow notes
 
