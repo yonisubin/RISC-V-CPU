@@ -79,6 +79,8 @@ spike() {
 
 asic() {
   "$VENV/bin/pip" install -q "librelane[tools]==$LIBRELANE"
+  # For gate-level simulation
+  $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq iverilog >/dev/null
   # The Python package has no application, which the PDK's DRC deck needs.
   if [ "$(klayout -zz -v 2>/dev/null)" != "KLayout $KLAYOUT" ]; then
     local deb
