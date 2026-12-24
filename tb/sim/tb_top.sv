@@ -1,4 +1,4 @@
-// Simulation top level: the pipelined core and its memories, with the retire
+// Simulation top level: the pipelined core, its memories and peripherals, with the retire
 // trace brought out for the C++ harness. tb/ref/tb_top.sv has the same ports
 // around the single-cycle core.
 module tb_top
@@ -17,14 +17,21 @@ module tb_top
     output logic [31:0] retire_mem_addr_o,
     output logic [31:0] retire_mem_wdata_o,
     output logic        trap_o,
-    output logic [ 3:0] trap_cause_o
+    output logic        trap_irq_o,
+    output logic [ 3:0] trap_cause_o,
+    input  logic        mmio_wait_i,  // hold off a peripheral access
+    input  logic [ 2:0] irq_i         // external, timer, software; besides the real ones
 );
 
   logic ireq, ignt, ierr, dreq, dwe, derr;
   logic [31:0] iaddr, irdata, daddr, dwdata, drdata;
   logic    [3:0] dbe;
   retire_t       retire;
-  exc_e          cause;
+
+  logic dmmio, mvalid, mwe, mready, irq_software, irq_timer, irq_external;
+  logic [31:0] maddr, mwdata, mrdata;
+  logic [ 3:0] mbe;
+  logic [63:0] mtime;
 
   core u_core (
       .clk_i,
@@ -40,11 +47,43 @@ module tb_top
       .dmem_addr_o (daddr),
       .dmem_wdata_o(dwdata),
       .dmem_err_i  (derr),
+      .dmem_mmio_i (dmmio),
       .dmem_rdata_i(drdata),
-      .retire_o    (retire),
-      .trap_o,
-      .trap_cause_o(cause)
+      .mmio_valid_o(mvalid),
+      .mmio_we_o   (mwe),
+      .mmio_be_o   (mbe),
+      .mmio_addr_o (maddr),
+      .mmio_wdata_o(mwdata),
+      .mmio_rdata_i(mrdata),
+      .mmio_ready_i(mready && !mmio_wait_i),
+      .irq_software_i(irq_software || irq_i[0]),
+      .irq_timer_i   (irq_timer || irq_i[1]),
+      .irq_external_i(irq_external || irq_i[2]),
+      .mtime_i     (mtime),
+      .retire_o    (retire)
   );
+
+  /* verilator lint_off PINCONNECTEMPTY */
+  periph u_periph (
+      .clk_i,
+      .rst_ni,
+      .mmio_valid_i  (mvalid && !mmio_wait_i),
+      .mmio_we_i     (mwe),
+      .mmio_addr_i   (maddr),
+      .mmio_wdata_i  (mwdata),
+      .mmio_rdata_o  (mrdata),
+      .mmio_ready_o  (mready),
+      .irq_software_o(irq_software),
+      .irq_timer_o   (irq_timer),
+      .irq_external_o(irq_external),
+      .mtime_o       (mtime),
+      .uart_rx_i     (1'b1),
+      .uart_tx_o     (),
+      .gpio_i        ('0),
+      .gpio_o        (),
+      .gpio_oe_o     ()
+  );
+  /* verilator lint_on PINCONNECTEMPTY */
 
   memory u_mem (
       .clk_i,
@@ -60,6 +99,7 @@ module tb_top
       .dmem_addr_i (daddr),
       .dmem_wdata_i(dwdata),
       .dmem_err_o  (derr),
+      .dmem_mmio_o (dmmio),
       .dmem_rdata_o(drdata)
   );
 
@@ -73,6 +113,12 @@ module tb_top
   assign retire_mem_be_o    = retire.mem.be;
   assign retire_mem_addr_o  = retire.mem.addr;
   assign retire_mem_wdata_o = retire.mem.wdata;
-  assign trap_cause_o       = cause;
+  assign trap_o             = retire.trap;
+  assign trap_irq_o         = retire.irq;
+  assign trap_cause_o       = retire.cause;
+
+  // For formal and for the bus only.
+  logic unused;
+  assign unused = &{mbe, retire.rs1, retire.rs2, retire.next_pc, retire.mem.rdata};
 
 endmodule

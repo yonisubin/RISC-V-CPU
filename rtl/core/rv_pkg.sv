@@ -56,6 +56,11 @@ package rv_pkg;
     logic    fence_i;
     logic    ecall;
     logic    ebreak;
+    logic    mret;
+    logic    wfi;
+    logic    csr;
+    logic    mul;
+    logic    div;  // DIV, DIVU, REM, REMU
   } ctrl_t;
 
   // mcause exception codes.
@@ -79,14 +84,21 @@ package rv_pkg;
     logic [3:0]  be;
     logic [31:0] addr;
     logic [31:0] wdata;
+    logic [31:0] rdata;  // whole word, before alignment
   } mem_trace_t;
 
   typedef struct packed {
-    logic        valid;
+    logic        valid;    // an instruction completes
+    logic        trap;     // or traps instead; never both
+    logic        irq;      // with trap: interrupt, taken before this instruction
+    logic [3:0]  cause;    // with trap
     logic [31:0] pc;
     logic [31:0] instr;
+    logic [31:0] rs1;      // register values after forwarding
+    logic [31:0] rs2;
     logic        rd_we;
-    logic [31:0] rd_data;
+    logic [31:0] rd_data;  // mtval with trap
+    logic [31:0] next_pc;
     mem_trace_t  mem;
   } retire_t;
 

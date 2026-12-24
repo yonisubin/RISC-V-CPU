@@ -16,7 +16,10 @@ module tb_top
     output logic [31:0] retire_mem_addr_o,
     output logic [31:0] retire_mem_wdata_o,
     output logic        trap_o,
-    output logic [ 3:0] trap_cause_o
+    output logic        trap_irq_o,
+    output logic [ 3:0] trap_cause_o,
+    input  logic        mmio_wait_i,  // hold off a peripheral access
+    input  logic [ 2:0] irq_i         // external, timer, software; besides the real ones
 );
 
   logic [31:0] iaddr, irdata, daddr, dwdata, drdata, drdata_imem, drdata_dmem;
@@ -84,5 +87,10 @@ module tb_top
 
   logic unused;
   assign unused = &{iaddr[1:0], dmem_fetch_unused};
+
+  assign trap_irq_o = 1'b0;
+
+  logic unused_inputs;
+  assign unused_inputs = &{mmio_wait_i, irq_i};
 
 endmodule
