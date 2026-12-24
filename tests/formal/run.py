@@ -27,7 +27,7 @@ SUITE = TOOLS / "oss-cad-suite/bin"
 
 # These use riscv-formal's macros and `rand`, so Yosys' own frontend reads them.
 # The rest goes through the slang plugin, which knows packages and enums.
-WRAPPERS = ("map.sv", "wrapper_single.sv", "wrapper_core.sv", "wrapper_soc.sv")
+WRAPPERS = ("map.sv", "wrapper_single.sv", "wrapper_core.sv")
 
 # (name, core, file, text, replacement, check that must fail)
 BUGS = [
@@ -53,15 +53,11 @@ BUGS = [
      "(ctrl_id.uses_rs2 && if_id_q.instr[24:20] == id_ex_q.instr[11:7])", "1'b0", "reg_ch0"),
     ("wrong-path-runs", "core", "rtl/core/core.sv", "taken != id_ex_q.predicted_taken",
      "taken && !id_ex_q.predicted_taken", "pc_fwd_ch0"),
+    ("byte-io-allowed", "core", "rtl/core/core.sv",
+     "dmem_err_i || (dmem_mmio_i && id_ex_q.instr[13:12] != 2'b10)", "dmem_err_i", "insn_sb_ch0"),
     ("csrrc-ignored", "core", "rtl/core/csr.sv", "rdata_o & ~wdata_i", "rdata_o",
      "csrc_any_mscratch_ch0"),
 ]
-
-
-def has_rvfi():
-    """Whether the core drives RVFI itself and has the peripheral and interrupt ports."""
-    core = ROOT / "rtl/core/core.sv"
-    return core.exists() and "rvfi_valid" in core.read_text()
 
 
 def sources(core, isa):
@@ -71,12 +67,8 @@ def sources(core, isa):
     if core == "single":
         used = {"rv_pkg", "alu", "branch", "decoder", "immgen", "load_align", "regfile", "store_align"}
         return [f for f in rtl if f.stem in used] + [ROOT / "tb/ref/core_single.sv", HERE / "single_rvfi.sv"] + wrapper
-    if not (ROOT / "rtl/core/core.sv").exists():
-        sys.exit("formal: rtl/core/core.sv does not exist yet")
     if isa == "rv32im":
         rtl = [HERE / "altops" / f.name if f.stem in ("mul", "div") else f for f in rtl]
-    if has_rvfi():
-        return rtl + [HERE / "map.sv", HERE / "wrapper_soc.sv"]
     return rtl + [HERE / "core_rvfi.sv"] + wrapper
 
 
@@ -92,7 +84,7 @@ def generate(args, files, name):
             link.unlink()
         link.symlink_to(RISCV_FORMAL / d)
 
-    cfg = (HERE / ("soc.cfg" if args.core == "core" and has_rvfi() else f"{args.core}.cfg")).read_text()
+    cfg = (HERE / f"{args.core}.cfg").read_text()
     options = f"[options]\nisa {args.isa}\nsolver {args.solver}\n"
     if args.core == "core":
         options += "nbus 3\n"
@@ -103,11 +95,11 @@ def generate(args, files, name):
         defines.append("RISCV_FORMAL_ALTOPS")
     if args.csr:
         cfg += "\n[csrs]\nmscratch any\n\n[illegal_csrs]\n7c0 m rw\n180 m rw\nf11 m w\nc00 m w\n"
-    top = "single_rvfi" if args.core == "single" else "core" if has_rvfi() else "core_rvfi"
+    top = "single_rvfi" if args.core == "single" else "core_rvfi"
     cfg += "\n[defines]\n" + "".join(f"`define {d}\n" for d in defines)
     cfg += f"\n[verilog-files]\n" + "".join(f"{f}\n" for f in files if f.name in WRAPPERS)
     cfg += ("\n[script-sources]\nplugin -i slang\n"
-            f"read_slang -D RISCV_FORMAL --top {top} {' '.join(str(f) for f in files if f.name not in WRAPPERS)}\n")
+            f"read_slang --allow-use-before-declare -D RISCV_FORMAL --top {top} {' '.join(str(f) for f in files if f.name not in WRAPPERS)}\n")
     (where / "checks.cfg").write_text(options + "\n" + cfg)
     r = subprocess.run([sys.executable, str(RISCV_FORMAL / "checks/genchecks.py")], cwd=where,
                        capture_output=True, text=True)
@@ -148,7 +140,7 @@ def run(args, files, name, only):
 
 def selftest(args):
     caught = 0
-    bugs = [b for b in BUGS if b[1] == args.core and (args.csr or not b[5].startswith("csr"))]
+    bugs = [b for b in BUGS if b[1] == args.core]
     for name, _, path, old, new, check in bugs:
         text = (ROOT / path).read_text()
         if text.count(old) != 1:
@@ -184,13 +176,11 @@ def main():
     args = p.parse_args()
     if args.core == "single" and (args.isa != "rv32i" or args.csr):
         p.error("the reference core is RV32I without CSRs")
-    if args.core == "core" and not has_rvfi() and (args.isa != "rv32i" or args.csr):
-        p.error("core.sv has no RVFI ports yet, so only its RV32I subset can be checked")
     for need in (SUITE / "sby", RISCV_FORMAL / "checks/genchecks.py"):
         if not need.exists():
             sys.exit(f"formal: {need} is missing; run tools/setup.sh formal")
     if args.selftest:
-        args.csr = args.core == "core" and has_rvfi()
+        args.csr = args.core == "core"
         return selftest(args)
 
     start = time.time()

@@ -1,6 +1,4 @@
-// RVFI for a core that has none of its own: follows the instruction in EX to WB
-// and reads the pipeline registers of rtl/core/core.sv by name. The core stops
-// at its first trap, so the trapping instruction is reported once.
+// The core's retire trace as RVFI.
 module core_rvfi (
     input  logic        clk_i,
     input  logic        rst_ni,
@@ -15,11 +13,24 @@ module core_rvfi (
     output logic [31:0] dmem_addr_o,
     output logic [31:0] dmem_wdata_o,
     input  logic        dmem_err_i,
+    input  logic        dmem_mmio_i,
     input  logic [31:0] dmem_rdata_i,
+    output logic        mmio_valid_o,
+    output logic        mmio_we_o,
+    output logic [ 3:0] mmio_be_o,
+    output logic [31:0] mmio_addr_o,
+    output logic [31:0] mmio_wdata_o,
+    input  logic [31:0] mmio_rdata_i,
+    input  logic        mmio_ready_i,
+    input  logic        irq_software_i,
+    input  logic        irq_timer_i,
+    input  logic        irq_external_i,
+    input  logic [63:0] mtime_i,
     output logic        rvfi_valid,
     output logic [63:0] rvfi_order,
     output logic [31:0] rvfi_insn,
     output logic        rvfi_trap,
+    output logic        rvfi_intr,
     output logic [ 4:0] rvfi_rs1_addr,
     output logic [ 4:0] rvfi_rs2_addr,
     output logic [31:0] rvfi_rs1_rdata,
@@ -36,84 +47,50 @@ module core_rvfi (
 );
 
   rv_pkg::retire_t r;
-
   core u_core (
-      .clk_i,
-      .rst_ni,
-      .imem_req_o,
-      .imem_addr_o,
-      .imem_gnt_i,
-      .imem_rdata_i,
-      .imem_err_i,
-      .dmem_req_o,
-      .dmem_we_o,
-      .dmem_be_o,
-      .dmem_addr_o,
-      .dmem_wdata_o,
-      .dmem_err_i,
-      .dmem_rdata_i,
-      .retire_o    (r),
-      .trap_o      (rvfi_trap),
-      .trap_cause_o()
+      .retire_o(r),
+      .*
   );
 
-  // Operands and next PC as EX saw them, carried to WB. The pipeline never
-  // stalls behind EX. A register field the instruction does not use is reported
-  // as x0: the core does not stall for it, so its value may be stale.
-  typedef struct packed {
-    logic [4:0] rs1_addr, rs2_addr;
-    logic [31:0] rs1, rs2, next_pc;
-  } seen_t;
-  seen_t ex, mem_q, wb_q;
-  logic [31:0] rdata_q;
-  logic stopped;
+  // A register field the instruction does not use is reported as x0: the core
+  // does not wait for a load to it, so the traced value may be stale.
+  rv_pkg::ctrl_t ctrl;
+  decoder u_decoder (
+      .instr_i(r.instr),
+      .ctrl_o (ctrl)
+  );
 
-  assign ex.rs1_addr = u_core.ctrl_ex.uses_rs1 ? u_core.id_ex_q.instr[19:15] : '0;
-  assign ex.rs2_addr = u_core.ctrl_ex.uses_rs2 ? u_core.id_ex_q.instr[24:20] : '0;
-  assign ex.rs1      = ex.rs1_addr != '0 ? u_core.rs1_ex : '0;
-  assign ex.rs2      = ex.rs2_addr != '0 ? u_core.rs2_ex : '0;
-  always_comb begin
-    ex.next_pc = u_core.pc4_ex;
-    if (u_core.ctrl_ex.jalr) ex.next_pc = {u_core.alu_result[31:1], 1'b0};
-    else if (u_core.ctrl_ex.jal || (u_core.ctrl_ex.branch && u_core.taken))
-      ex.next_pc = u_core.id_ex_q.target;
-  end
-
+  // An interrupt replaces an instruction that has not run. It is not reported
+  // itself; the next instruction is marked as the first of the handler.
   always_ff @(posedge clk_i or negedge rst_ni) begin
     if (!rst_ni) begin
-      mem_q      <= '0;
-      wb_q       <= '0;
-      rdata_q    <= '0;
-      stopped    <= 1'b0;
       rvfi_order <= '0;
+      rvfi_intr  <= 1'b0;
     end else begin
-      mem_q   <= ex;
-      wb_q    <= mem_q;
-      rdata_q <= dmem_rdata_i;
-      if (rvfi_valid) begin
-        stopped    <= rvfi_trap;
-        rvfi_order <= rvfi_order + 64'd1;
-      end
+      if (rvfi_valid) rvfi_order <= rvfi_order + 64'd1;
+      if (r.trap && r.irq) rvfi_intr <= 1'b1;
+      else if (rvfi_valid) rvfi_intr <= 1'b0;
     end
   end
 
   logic write, access;
-  assign write          = r.rd_we && r.instr[11:7] != '0;
+  assign write          = r.valid && r.rd_we && r.instr[11:7] != '0;
   assign access         = r.valid && r.mem.req;
-  assign rvfi_valid     = (r.valid || rvfi_trap) && !stopped;
+  assign rvfi_valid     = r.valid || (r.trap && !r.irq);
   assign rvfi_insn      = r.instr;
-  assign rvfi_rs1_addr  = wb_q.rs1_addr;
-  assign rvfi_rs2_addr  = wb_q.rs2_addr;
-  assign rvfi_rs1_rdata = wb_q.rs1;
-  assign rvfi_rs2_rdata = wb_q.rs2;
+  assign rvfi_trap      = r.trap;
+  assign rvfi_rs1_addr  = ctrl.uses_rs1 ? r.instr[19:15] : '0;
+  assign rvfi_rs2_addr  = ctrl.uses_rs2 ? r.instr[24:20] : '0;
+  assign rvfi_rs1_rdata = rvfi_rs1_addr != '0 ? r.rs1 : '0;
+  assign rvfi_rs2_rdata = rvfi_rs2_addr != '0 ? r.rs2 : '0;
   assign rvfi_rd_addr   = write ? r.instr[11:7] : '0;
   assign rvfi_rd_wdata  = write ? r.rd_data : '0;
   assign rvfi_pc_rdata  = r.pc;
-  assign rvfi_pc_wdata  = wb_q.next_pc;
+  assign rvfi_pc_wdata  = r.next_pc;
   assign rvfi_mem_addr  = {r.mem.addr[31:2], 2'b00};
   assign rvfi_mem_rmask = access && !r.mem.we ? r.mem.be : '0;
   assign rvfi_mem_wmask = access && r.mem.we ? r.mem.be : '0;
-  assign rvfi_mem_rdata = rdata_q;
+  assign rvfi_mem_rdata = r.mem.rdata;
   assign rvfi_mem_wdata = r.mem.wdata;
 
 endmodule
