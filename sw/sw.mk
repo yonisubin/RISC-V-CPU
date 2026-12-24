@@ -116,7 +116,7 @@ $(DHRYSTONE:.elf=-lib.o): $(DHRY_SRC)/dhrystone.c $(SW_DEPS)
 $(DHRYSTONE): $(SW_RT) $(DHRYSTONE:.elf=-port.o) $(DHRYSTONE:.elf=-lib.o)
 	$(SW_LINK)
 
-SW_RUN = python3 sw/tools/simcon.py --nm $(CROSS)nm $(SIM) $< --max-cycles $(SW_MAX_CYCLES)
+SW_RUN = $(SIM) --max-cycles $(SW_MAX_CYCLES) $<
 run-hello: $(HELLO) $(SIM)
 	$(SW_RUN)
 run-coremark: $(COREMARK) $(SIM)
