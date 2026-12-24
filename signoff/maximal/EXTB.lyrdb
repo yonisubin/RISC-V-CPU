@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='chip/EXTB.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>EXTB.a</name>
+   <description>Min. EXTBlock width = 0.31</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>EXTB.b</name>
+   <description>Min. EXTBlock space or notch = 0.31</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>EXTB.c</name>
+   <description>Min. EXTBlock space to pSD = 0.31</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

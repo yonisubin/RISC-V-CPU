@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='chip/npnG2.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>npnG2.b</name>
+   <description>NPN Substrate-Tie must enclose TRANS</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>npnG2.c</name>
+   <description>pSD enclosure of Activ inside NPN Substrate-Tie = 0.20</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>npnG2.d.N_Activ</name>
+   <description>Min. unrelated N+Activ space to TRANS = 1.21</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>npnG2.d.NWell</name>
+   <description>Min. unrelated NWell space to TRANS = 1.21</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>npnG2.d.PWell_block</name>
+   <description>Min. unrelated PWell:block space to TRANS = 1.21</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>npnG2.d.nBuLay</name>
+   <description>Min. unrelated nBuLay space to TRANS = 1.21</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>npnG2.d.nSD_block</name>
+   <description>Min. unrelated nSD:block space to TRANS = 1.21</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>npnG2.d1</name>
+   <description>Min. unrelated GatPoly space to TRANS = 0.90</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>npnG2.d2</name>
+   <description>Min. unrelated SalBlock space to TRANS = 0.90</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>npnG2.e</name>
+   <description>Min. unrelated Cont space to TRANS = 0.27</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

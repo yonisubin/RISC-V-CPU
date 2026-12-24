@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='chip/nmosi.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>nmosi.b</name>
+   <description>Min. nBuLay enclosure of Iso-PWell-Activ (Iso-PWell-Activ = Activ AND nBuLay AND PWell) = 1.24</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>nmosi.c</name>
+   <description>Min. NWell space to Iso-PWell-Activ = 0.39</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>nmosi.d</name>
+   <description>Min. NWell-nBuLay width forming an unbroken ring around any Iso-PWell-Activ (NWell-nBuLay = NWell AND nBuLay) = 0.62</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>nmosi.f</name>
+   <description>Min. nSD:block width to separate ptap in nmosi = 0.62</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>nmosi.g</name>
+   <description>Min. SalBlock overlap of nSD:block over Activ = 0.15</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

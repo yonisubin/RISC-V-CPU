@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='chip/TGO.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>TGO.a</name>
+   <description>Min. ThickGateOx extension over Activ = 0.27</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>TGO.b</name>
+   <description>Min. space between ThickGateOx and Activ outside thick gate oxide region = 0.27</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>TGO.c</name>
+   <description>Min. ThickGateOx extension over GatPoly over Activ = 0.34</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>TGO.d</name>
+   <description>Min. space between ThickGateOx and GatPoly over Activ outside thick gate oxide region = 0.34</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>TGO.e</name>
+   <description>Min. ThickGateOx space (merge if less than this value) = 0.86</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

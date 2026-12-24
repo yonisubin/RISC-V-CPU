@@ -80,9 +80,9 @@ def main():
         got = {}  # a rule with several results prints one line for each
         for k, v in re.findall(r"^Rule (\S+): (\d+) error", out, re.M): got[k] = got.get(k, 0) + int(v)
         ok = os.waitstatus_to_exitcode(st) == 0 and "completed in" in out and list(got) == names
-        rec = dict(part=g, ok=ok, seconds=round(time.time() - begin), peak_mb=use.ru_maxrss // 1024, definitions=n, rules=got)
+        rec = dict(part=g, ok=ok, exit=os.waitstatus_to_exitcode(st), seconds=round(time.time() - begin), peak_mb=use.ru_maxrss // 1024, definitions=n, rules=got)
         (a.out / f"{g}.json").write_text(json.dumps(rec) + "\n")
-        print("ok  " if ok else "FAIL", a.top, g, f"{rec['seconds']} s {rec['peak_mb']} MB, {len(got)}/{len(names)} rules, {n} definitions, findings:", {k: v for k, v in got.items() if v} or 0, flush=True)
+        print("ok  " if ok else "FAIL", a.top, g, f"exit {rec['exit']}, {rec['seconds']} s {rec['peak_mb']} MB, {len(got)}/{len(names)} rules, {n} definitions, findings:", {k: v for k, v in got.items() if v} or 0, flush=True)
         return ok
     with ThreadPoolExecutor(a.jobs) as pool:
         res = list(pool.map(run, groups))

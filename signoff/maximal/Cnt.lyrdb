@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='chip/Cnt.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>Cnt.b1</name>
+   <description>Min. Cont space in a contact array of more than 4 rows and more then 4 columns (Cnt.b1 is only required in one direction. The distance of the other direction must be at least Cnt.b.) = 0.20</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Cnt.f</name>
+   <description>Min. Cont on Activ space to GatPoly = 0.11</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Cnt.g</name>
+   <description>Cont must be within Activ or GatPoly</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Cnt.h</name>
+   <description>Cont must be covered with Metal1</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Cnt.j</name>
+   <description>Cont on GatPoly over Activ is not allowed</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

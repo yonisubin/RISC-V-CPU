@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='chip/nSDB.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>nSDB.a</name>
+   <description>Min. nSD:block width = 0.31</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>nSDB.b</name>
+   <description>Min. nSD:block space or notch = 0.31</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>nSDB.c</name>
+   <description>Min. nSD:block space to pSD = 0.31</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>nSDB.e</name>
+   <description>Min. nSD:block space to Cont (nSD:block and Cont do not overlap.) = 0.00</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>
