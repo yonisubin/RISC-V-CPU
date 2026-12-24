@@ -62,6 +62,8 @@ module chip (
     (* keep *) sg13g2_IOPadIOVss u_iovss (`PAD_POWER);
   end
 
+  // retire_o, the simulation-only trace port, is left open.
+  /* verilator lint_off PINMISSING */
   soc u_soc (
       .clk_i    (clk),
       .rst_ni   (rst_n),
@@ -71,5 +73,6 @@ module chip (
       .gpio_o   (gpio_out),
       .gpio_oe_o(gpio_oe)
   );
+  /* verilator lint_on PINMISSING */
 
 endmodule
