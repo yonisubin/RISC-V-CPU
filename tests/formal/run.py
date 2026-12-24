@@ -27,7 +27,7 @@ SUITE = TOOLS / "oss-cad-suite/bin"
 
 # These use riscv-formal's macros and `rand`, so Yosys' own frontend reads them.
 # The rest goes through the slang plugin, which knows packages and enums.
-WRAPPERS = ("map.sv", "wrapper_single.sv", "wrapper_core.sv")
+WRAPPERS = ("map.sv", "wrapper_single.sv", "wrapper_core.sv", "wrapper_soc.sv")
 
 # (name, core, file, text, replacement, check that must fail)
 BUGS = [
@@ -46,9 +46,22 @@ BUGS = [
     ("sra-as-srl", "core", "rtl/core/alu.sv", "op_i == ALU_SRA && a_i[31]", "1'b0", "insn_sra_ch0"),
     ("lost-write-x7", "core", "rtl/core/regfile.sv", "we_i && rd_addr_i != '0)",
      "we_i && rd_addr_i != '0 && rd_addr_i != 5'd7)", "reg_ch0"),
+    ("forward-wb-first", "core", "rtl/core/core.sv",
+     "if (ex_mem_q.rd_we && ex_mem_q.instr[11:7] == id_ex_q.instr[24:20])",
+     "if (ex_mem_q.rd_we && !mem_wb_q.rd_we && ex_mem_q.instr[11:7] == id_ex_q.instr[24:20])", "reg_ch0"),
+    ("load-use-missed", "core", "rtl/core/core.sv",
+     "(ctrl_id.uses_rs2 && if_id_q.instr[24:20] == id_ex_q.instr[11:7])", "1'b0", "reg_ch0"),
+    ("wrong-path-runs", "core", "rtl/core/core.sv", "taken != id_ex_q.predicted_taken",
+     "taken && !id_ex_q.predicted_taken", "pc_fwd_ch0"),
     ("csrrc-ignored", "core", "rtl/core/csr.sv", "rdata_o & ~wdata_i", "rdata_o",
      "csrc_any_mscratch_ch0"),
 ]
+
+
+def has_rvfi():
+    """Whether the core drives RVFI itself and has the peripheral and interrupt ports."""
+    core = ROOT / "rtl/core/core.sv"
+    return core.exists() and "rvfi_valid" in core.read_text()
 
 
 def sources(core, isa):
@@ -62,7 +75,9 @@ def sources(core, isa):
         sys.exit("formal: rtl/core/core.sv does not exist yet")
     if isa == "rv32im":
         rtl = [HERE / "altops" / f.name if f.stem in ("mul", "div") else f for f in rtl]
-    return rtl + wrapper
+    if has_rvfi():
+        return rtl + [HERE / "map.sv", HERE / "wrapper_soc.sv"]
+    return rtl + [HERE / "core_rvfi.sv"] + wrapper
 
 
 def generate(args, files, name):
@@ -77,7 +92,7 @@ def generate(args, files, name):
             link.unlink()
         link.symlink_to(RISCV_FORMAL / d)
 
-    cfg = (HERE / f"{args.core}.cfg").read_text()
+    cfg = (HERE / ("soc.cfg" if args.core == "core" and has_rvfi() else f"{args.core}.cfg")).read_text()
     options = f"[options]\nisa {args.isa}\nsolver {args.solver}\n"
     if args.core == "core":
         options += "nbus 3\n"
@@ -88,7 +103,7 @@ def generate(args, files, name):
         defines.append("RISCV_FORMAL_ALTOPS")
     if args.csr:
         cfg += "\n[csrs]\nmscratch any\n\n[illegal_csrs]\n7c0 m rw\n180 m rw\nf11 m w\nc00 m w\n"
-    top = "single_rvfi" if args.core == "single" else "core"
+    top = "single_rvfi" if args.core == "single" else "core" if has_rvfi() else "core_rvfi"
     cfg += "\n[defines]\n" + "".join(f"`define {d}\n" for d in defines)
     cfg += f"\n[verilog-files]\n" + "".join(f"{f}\n" for f in files if f.name in WRAPPERS)
     cfg += ("\n[script-sources]\nplugin -i slang\n"
@@ -133,7 +148,7 @@ def run(args, files, name, only):
 
 def selftest(args):
     caught = 0
-    bugs = [b for b in BUGS if b[1] == args.core]
+    bugs = [b for b in BUGS if b[1] == args.core and (args.csr or not b[5].startswith("csr"))]
     for name, _, path, old, new, check in bugs:
         text = (ROOT / path).read_text()
         if text.count(old) != 1:
@@ -169,11 +184,13 @@ def main():
     args = p.parse_args()
     if args.core == "single" and (args.isa != "rv32i" or args.csr):
         p.error("the reference core is RV32I without CSRs")
+    if args.core == "core" and not has_rvfi() and (args.isa != "rv32i" or args.csr):
+        p.error("core.sv has no RVFI ports yet, so only its RV32I subset can be checked")
     for need in (SUITE / "sby", RISCV_FORMAL / "checks/genchecks.py"):
         if not need.exists():
             sys.exit(f"formal: {need} is missing; run tools/setup.sh formal")
     if args.selftest:
-        args.csr = args.core == "core"
+        args.csr = args.core == "core" and has_rvfi()
         return selftest(args)
 
     start = time.time()

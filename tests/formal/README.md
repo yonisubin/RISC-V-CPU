@@ -7,13 +7,29 @@ with `tools/setup.sh formal`; `run.py --help` lists the options.
 
 | Target | What it runs |
 |---|---|
-| `make formal` | all checks on `rtl/core/core.sv` |
+| `make formal` | all checks on `rtl/core/core.sv`, RV32I |
+| `make formal-full` | the same with M and CSRs; needs RVFI ports, see below |
 | `make formal-cover` | injected bugs are found; each instruction can retire at the check cycle |
 | `make formal-ref` | the same machinery on `tb/ref/core_single.sv`, with injected bugs |
 
+## The two core setups
+
+`run.py core` looks for `rvfi_valid` in `core.sv`.
+
+- Absent: RV32I only. `core_rvfi.sv` rebuilds RVFI from the pipeline registers
+  by name, `wrapper_core.sv` and `core.cfg` apply. The core stops at a trap, so
+  nothing after a trap is checked.
+- Present: `wrapper_soc.sv` and `soc.cfg` apply, `--isa rv32im` and `--csr`
+  become available, and the ports below are needed. Once the core is there, the
+  first setup can be deleted.
+
+Both leave instructions, load data and lost fetch grants free. The one RAM
+property assumed is that it holds its output while nothing is requested.
+
 ## What the core must provide
 
-Under `` `ifdef RISCV_FORMAL``, one RVFI channel, as outputs named `rvfi_*`:
+`wrapper_soc.sv` lists the memory, peripheral and interrupt ports. In addition,
+under `` `ifdef RISCV_FORMAL``, one RVFI channel, as outputs named `rvfi_*`:
 
 | Signal | Rule |
 |---|---|
@@ -30,7 +46,7 @@ Under `` `ifdef RISCV_FORMAL``, one RVFI channel, as outputs named `rvfi_*`:
 
 ## Limits
 
-- Bounded: `single.cfg` and `core.cfg` give the depth in cycles. A pass is not
+- Bounded: the `.cfg` files give the depth in cycles. A pass is not
   a proof beyond it.
 - M runs with riscv-formal's replacement operations (`altops/`). They check
   operands, results, stalls and flushes around `mul` and `div`, with a division
