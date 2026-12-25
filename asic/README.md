@@ -81,10 +81,10 @@ above 8.
 ## IR drop
 
 This is for information only: the flow sets no limit. At the typical corner the
-worst drop is 0.28 mV on VDD and 0.16 mV on VSS. The figure is optimistic. It
+worst drop is 0.29 mV on VDD and 0.17 mV on VSS. The figure is optimistic. It
 assumes the tool's default switching activity, which gives 2.4 mW for the whole
 chip, and not the activity of a real program. The drop grows in proportion to the
-power, so 100 times the power would give about 28 mV, or 2.3% of 1.2 V.
+power, so 100 times the power would give about 29 mV, or 2.4% of 1.2 V.
 
 ## Buffers added after routing
 
@@ -197,6 +197,12 @@ them. That is how LibreLane sets it up for this PDK.
 
 A full LVS down to the transistors should be done before a tape-out. IHP has a deck
 for it, `libs.tech/klayout/tech/lvs`. It has not been run here.
+
+## Timing without the metal fill
+
+The wires are extracted, and timing is checked, before the metal fill is added. The
+fill adds some capacitance to the wires near it, which is not in the slacks. Extract
+the filled layout before a tape-out.
 
 ## Checks on the pads' real layout
 
