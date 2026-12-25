@@ -1,0 +1,34 @@
+ok    Lint errors                      0
+ok    Inferred latches                 0
+ok    Synthesis check                  0
+ok    Routing DRC                      0
+FAIL  Magic DRC                        not run
+ok    KLayout DRC                      0
+ok    Layout XOR                       0
+note  Overlaps on outlines             18193, judged in the GDS
+ok    LVS                              0
+ok    Antenna                          0
+ok    Disconnected pins                1, only u_pad_uart_tx/p2c
+ok    Power grid                       0
+ok    Unannotated nets                 0
+EXC   Max slew: gen_gpio[2].u_pad/pad 3.507799 ns, limit 3.500000
+EXC   Max slew: gen_gpio[4].u_pad/pad 3.507540 ns, limit 3.500000
+ok    Max slew                         2, all accepted exceptions
+ok    Max capacitance                  0
+ok    Density                          0
+ok    KLayout antenna                  0
+ok    Max fanout                       31 nets, at most 8 gates, rest antenna diodes
+ok    Fill complete, nothing else changed 0
+ok    Supplies traced through pads     0
+ok    Illegal overlaps in the GDS      0, pad ring from Metal2 up
+ok    KLayout second deck              0
+ok    Second deck, recommended rules   accepted: Pad.d1R
+ok    Power straps, recommended rule   0
+ok    setup nom_fast_1p32V_m40C        11.762 ns slack
+ok    setup nom_typ_1p20V_25C          8.187 ns slack
+ok    setup nom_slow_1p08V_125C        1.559 ns slack
+ok    hold nom_fast_1p32V_m40C         0.174 ns slack
+ok    hold nom_typ_1p20V_25C           0.378 ns slack
+ok    hold nom_slow_1p08V_125C         0.739 ns slack
+SIGN-OFF FAILED
+exit 1
