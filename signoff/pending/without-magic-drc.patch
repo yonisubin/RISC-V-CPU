@@ -1,0 +1,87 @@
+--- a/asic/check_signoff.py
++++ b/asic/check_signoff.py
+@@ -4,10 +4,11 @@
+ A metric that is missing counts as a failure: LibreLane can skip a check with
+ only a warning, and a check that did not run must not look like a pass.
+ 
+-  check_signoff.py [--reduced-magic-drc] RUN_DIR
++  check_signoff.py [--reduced-magic-drc | --without-magic-drc] RUN_DIR
+ 
+ The option accepts Magic's DRC with the SRAMs as outlines while the full one has
+-not finished. A full one that did finish always decides. See asic/README.md.
++not finished. A full one that did finish always decides. The second option accepts
++that no Magic DRC finished at all, and the result says so. See asic/README.md.
+ """
+ 
+ import hashlib
+@@ -339,7 +340,7 @@
+         return None, False
+ 
+ 
+-def main(run_dir: str, reduced_magic: bool = False) -> int:
++def main(run_dir: str, reduced_magic=False, without_magic=False) -> int:
+     path = Path(run_dir) / "final" / "metrics.json"
+     if not path.is_file():
+         print(f"FAIL: {path} not found; the flow did not finish")
+@@ -347,7 +348,7 @@
+     metrics = json.loads(path.read_text())
+     failed = False
+     exceptions = False
+-    reduced = False
++    reduced = no_magic = False
+ 
+     def report(name, value, ok):
+         nonlocal failed
+@@ -393,6 +394,10 @@
+             ok = not problems
+             exceptions |= ok
+             value = f"{value}, all accepted exceptions" if ok else value
++        if name == "Magic DRC" and value is None and without_magic:
++            print(f"NOTE  {'Magic DRC':<32} NOT COMPLETED, accepted by option")
++            no_magic = True
++            continue
+         report(name, value, ok)
+ 
+     fanout = metrics.get("design__max_fanout_violation__count")
+@@ -428,15 +433,21 @@
+     passed = "PASSED, with the exceptions above" if exceptions else "PASSED"
+     if reduced:
+         passed += ". Magic DRC: reduced, SRAM interiors not checked"
++    if no_magic:
++        passed += (
++            ". No Magic DRC was completed; the only DRC is KLayout's, with the decks "
++            "ihp-sg13g2.drc without recommended rules, sg13g2_maximal.drc, density.drc "
++            "and antenna.drc"
++        )
+     print("SIGN-OFF", "FAILED" if failed else passed)
+     return failed
+ 
+ 
+ if __name__ == "__main__":
+     arguments = sys.argv[1:]
+-    option = "--reduced-magic-drc" in arguments
+-    if option:
+-        arguments.remove("--reduced-magic-drc")
+-    if len(arguments) != 1 or arguments[0].startswith("-"):
+-        sys.exit(f"usage: {sys.argv[0]} [--reduced-magic-drc] RUN_DIR")
+-    sys.exit(main(arguments[0], option))
++    options = ["--reduced-magic-drc", "--without-magic-drc"]
++    chosen = [option in arguments for option in options]
++    arguments = [value for value in arguments if value not in options]
++    if len(arguments) != 1 or arguments[0].startswith("-") or all(chosen):
++        sys.exit(f"usage: {sys.argv[0]} [{' | '.join(options)}] RUN_DIR")
++    sys.exit(main(arguments[0], *chosen))
+--- a/asic/README.md
++++ b/asic/README.md
+@@ -123,6 +123,11 @@
+ wrote its last message, and if its log, its report and the metric give the same
+ number. All scripts here that use such a result apply it.
+ 
++With `--without-magic-drc`, `check_signoff.py` accepts that no Magic DRC finished at
++all. It is never the default. The last line of the result then says that no Magic
++DRC was completed and names the KLayout decks that were run. It does not excuse a
++Magic run that was cut short or that found violations. Do not use it for a tape-out.
++
+ ### Magic DRC in windows (unproven)
+ 
+ `chip/magic_drc_windows.py` is a start at running the full Magic DRC in overlapping
