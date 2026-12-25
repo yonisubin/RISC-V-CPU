@@ -174,7 +174,8 @@ gate-level simulation only.
 ### The core alone
 
 The first step of the gate: the core without memories, 0.80 × 0.82 mm, 25,913 cells, at
-50 MHz. `asic/check_signoff.py` passes with no exceptions (`asic/core_layout`, commit 82d181b).
+50 MHz. `asic/check_signoff.py` passes with no exceptions (`asic/core_layout`, commit 82d181b); its output is in
+[signoff/core](signoff/core/check_signoff.txt).
 
 | Worst slack in ns | Slow, 1.08 V, 125 °C | Typical, 1.20 V, 25 °C | Fast, 1.32 V, −40 °C |
 | --- | --- | --- | --- |
