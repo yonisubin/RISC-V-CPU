@@ -126,7 +126,7 @@ Simulated at 50 MHz from on-chip RAM, compiled with GCC 13.2.0.
 
 | Benchmark | Score | Flags |
 | --- | --- | --- |
-| CoreMark 1.0, performance run | **2.73 CoreMark/MHz** (136.5 iterations/s, 13.2 s, CPI 1.31) | `-O3 -funroll-loops -march=rv32im_zicsr_zifencei` |
+| CoreMark 1.0, performance run | **2.73 CoreMark/MHz** (136.5 iterations/s, 13.2 s, CPI 1.31) | `-O3 -funroll-loops -march=rv32im_zicsr_zifencei -mabi=ilp32` |
 | Dhrystone 2.2 | **1.33 DMIPS/MHz** (429 cycles per run, 2.6 s, CPI 1.31) | `-O2 -fno-inline` |
 
 - Both CoreMark runs (1800 iterations with the performance and the validation
