@@ -186,9 +186,20 @@ keep those that lost up to 10 nm. On this chip that left five TopMetal2 squares 
 4.995 um, below the minimum of 5 um. `chip/fill_parallel.py` drops such shapes on
 all layers, and `chip/check_fill.py` fails if one is left.
 
+## What LVS compares
+
+LVS compares the wiring between cells, for the chip, the core alone and the counter.
+Magic extracts the routed DEF, not the GDS, with every cell as an outline from its
+LEF file. Netgen then matches the instances and nets with the netlist. The insides of
+IHP's standard cells, SRAMs and pads are not compared; they are used as IHP delivers
+them. That is how LibreLane sets it up for this PDK.
+
+A full LVS down to the transistors should be done before a tape-out. IHP has a deck
+for it, `libs.tech/klayout/tech/lvs`. It has not been run here.
+
 ## Checks on the pads' real layout
 
-LVS sees the pads only as outlines from their LEF files. This has two effects.
+Because LVS sees the pads only as outlines, two things need checks of their own.
 
 Magic reports thousands of illegal overlaps between these outlines and the metal
 above them: the pin shapes on the bondpads, and the power vias that land on the
@@ -207,9 +218,9 @@ it, for the same extraction, and requires that:
 - two planted conflicts, in Metal3 and TopMetal1, are reported.
 
 The cut-out covers Metal2 to TopMetal2. Metal1 and the layers below it are not
-covered, and a planted conflict with a MIM capacitor was not reported. KLayout's
-DRC and LVS cover the rest. If the extraction of the whole chip finishes, its
-count decides.
+covered, and a planted conflict with a MIM capacitor was not reported. There,
+KLayout's DRC checks widths and spacings but not wrong connections. If the
+extraction of the whole chip finishes, its count decides.
 
 LVS also cannot tell which supply rail inside a pad a power via lands on.
 `chip/check_supplies.py` follows the real metal instead. Every bondpad of a

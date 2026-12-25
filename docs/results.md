@@ -18,7 +18,9 @@ Counter timing at 50 MHz, worst slack in ns:
 | Typical, 1.20 V, 25 °C | 14.26 | 0.41 |
 | Slow, 1.08 V, 125 °C | 13.35 | 0.80 |
 
-This used one parasitic extraction corner (nominal), the PDK's default.
+This used one parasitic extraction corner (nominal), the PDK's default. LVS compares
+the wiring between cells, not the insides of IHP's cells
+([details](../asic/README.md#what-lvs-compares)).
 
 ## M1: single-cycle RV32I
 
