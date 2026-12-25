@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='parts/Sal.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>Sal.a</name>
+   <description>Min. SalBlock width = 0.42</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Sal.b</name>
+   <description>Min. SalBlock space or notch = 0.42</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Sal.c</name>
+   <description>Min. SalBlock extension over Activ or GatPoly = 0.20</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Sal.d</name>
+   <description>Min. SalBlock space to unrelated Activ or GatPoly = 0.20</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Sal.e</name>
+   <description>Min. SalBlock space to Cont = 0.20</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

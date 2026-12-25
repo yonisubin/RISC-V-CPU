@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='parts/PWB.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>PWB.a</name>
+   <description>Min. PWell:block width = 0.62</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>PWB.b</name>
+   <description>Min. PWell:block space or notch = 0.62</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>PWB.c</name>
+   <description>Min. PWell:block space to NWell = 0.62</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='parts/NBLB.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>NBLB.a</name>
+   <description>Min. nBuLay:block width = 1.50</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>NBLB.b</name>
+   <description>Min. nBuLay:block space or notch = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>NBLB.c</name>
+   <description>Min. nBuLay enclosure of nBuLay:block = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>NBLB.d</name>
+   <description>Min. nBuLay:block space to unrelated nBuLay = 1.50</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>
