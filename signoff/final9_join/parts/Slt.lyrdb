@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='Slt.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>Slt.a.M1</name>
+   <description>Min. Metal1:slit width = 2.80</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.b.M1</name>
+   <description>Max. Metal1:slit width = 20.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.c.M1</name>
+   <description>Max. Metal1 width without requiring a slit = 30.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.e.M1</name>
+   <description>No slits required on pads</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.f.M1</name>
+   <description>Min. Metal1 enclosure of Metal1:slit = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.h1</name>
+   <description>Min. Metal1:slit space to Cont and Via1 = 0.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.a.M2</name>
+   <description>Min. Metal2:slit width = 2.80</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.b.M2</name>
+   <description>Max. Metal2:slit width = 20.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.c.M2</name>
+   <description>Max. Metal2 width without requiring a slit = 30.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.e.M2</name>
+   <description>No slits required on pads</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.f.M2</name>
+   <description>Min. Metal2 enclosure of Metal2:slit = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.h2.M2</name>
+   <description>Min. Metal2:slit space to Via1 and Via2 = 0.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.a.M3</name>
+   <description>Min. Metal3:slit width = 2.80</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.b.M3</name>
+   <description>Max. Metal3:slit width = 20.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.c.M3</name>
+   <description>Max. Metal3 width without requiring a slit = 30.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.e.M3</name>
+   <description>No slits required on pads</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.f.M3</name>
+   <description>Min. Metal3 enclosure of Metal2:slit = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.h2.M3</name>
+   <description>Min. Metal3:slit space to Via2 and Via3 = 0.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.a.M4</name>
+   <description>Min. Metal4:slit width = 2.80</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.b.M4</name>
+   <description>Max. Metal4:slit width = 20.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.c.M4</name>
+   <description>Max. Metal4 width without requiring a slit = 30.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.e.M4</name>
+   <description>No slits required on pads</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.f.M4</name>
+   <description>Min. Metal4 enclosure of Metal4:slit = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.h2.M4</name>
+   <description>Min. Metal4:slit space to Via3 and Via4 = 0.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.a.M5</name>
+   <description>Min. Metal5:slit width = 2.80</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.b.M5</name>
+   <description>Max. Metal5:slit width = 20.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.c.M5</name>
+   <description>Max. Metal5 width without requiring a slit = 30.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.e.M5</name>
+   <description>No slits required on pads</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.f.M5</name>
+   <description>Min. Metal5 enclosure of Metal5:slit = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.g.M5</name>
+   <description>Min. Metal5:slit and TopMetal1:slit space to MIM = 0.60</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.h2.M5</name>
+   <description>Min. Metal5:slit space to Via4 and Via5 = 0.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.a.TM1</name>
+   <description>Min. TopMetal1:slit width = 2.80</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.b.TM1</name>
+   <description>Max. TopMetal1:slit width = 20.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.c.TM1</name>
+   <description>Max. TopMetal1 width without requiring a slit = 30.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.e.TM1</name>
+   <description>No slits required on pads</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.f.TM1</name>
+   <description>Min. TopMetal1 enclosure of TopMetal1:slit = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.g.TM1</name>
+   <description>Min. Metal5:slit and TopMetal1:slit space to MIM = 0.60</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.h3</name>
+   <description>Min. TopMetal1:slit space to TopVia1 and TopVia2 = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.a.TM2</name>
+   <description>Min. TopMetal2:slit width = 2.80</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.b.TM2</name>
+   <description>Max. TopMetal2:slit width = 20.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.c.TM2</name>
+   <description>Max. TopMetal2 width without requiring a slit = 30.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.e.TM2</name>
+   <description>No slits required on pads</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.f.TM2</name>
+   <description>Min. TopMetal2 enclosure of TopMetal2:slit = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Slt.h4</name>
+   <description>Min. TopMetal2:slit space to TopVia2 = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='Seal.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>Seal.a_Activ</name>
+   <description>Min. EdgeSeal-Activ width = 3.50</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.a_pSD</name>
+   <description>Min. EdgeSeal-pSD width = 3.50</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.a_Metal1</name>
+   <description>Min. EdgeSeal-Metal1 width = 3.50</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.a_Metal2</name>
+   <description>Min. EdgeSeal-Metal2 width = 3.50</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.a_Metal3</name>
+   <description>Min. EdgeSeal-Metal3 width = 3.50</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.a_Metal4</name>
+   <description>Min. EdgeSeal-Metal4 width = 3.50</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.a_Metal5</name>
+   <description>Min. EdgeSeal-Metal5 width = 3.50</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.a_TopMetal1</name>
+   <description>Min. EdgeSeal-TopMetal1 width = 3.50</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.a_TopMetal2</name>
+   <description>Min. EdgeSeal-TopMetal2 width = 3.50</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.c</name>
+   <description>EdgeSeal-Cont ring width = 0.16</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.c1.Via1</name>
+   <description>EdgeSeal-Via1 ring width = 0.19</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.c1.Via2</name>
+   <description>EdgeSeal-Via2 ring width = 0.19</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.c1.Via3</name>
+   <description>EdgeSeal-Via3 ring width = 0.19</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.c1.Via4</name>
+   <description>EdgeSeal-Via4 ring width = 0.19</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.c2</name>
+   <description>EdgeSeal-TopVia1 ring width = 0.42</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.c3</name>
+   <description>EdgeSeal-TopVia2 ring width = 0.90</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.d.Cont</name>
+   <description>Min. EdgeSeal-Activ enclosure of EdgeSeal-Cont ring = 1.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.d.Via1</name>
+   <description>Min. EdgeSeal-Activ enclosure of EdgeSeal-Via1 ring = 1.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.d.Via2</name>
+   <description>Min. EdgeSeal-Activ enclosure of EdgeSeal-Via2 ring = 1.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.d.Via3</name>
+   <description>Min. EdgeSeal-Activ enclosure of EdgeSeal-Via3 ring = 1.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.d.Via4</name>
+   <description>Min. EdgeSeal-Activ enclosure of EdgeSeal-Via4 ring = 1.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.d.TopVia1</name>
+   <description>Min. EdgeSeal-Activ enclosure of EdgeSeal-TopVia1 ring = 1.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.d.TopVia2</name>
+   <description>Min. EdgeSeal-Activ enclosure of EdgeSeal-TopVia2 ring = 1.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.e</name>
+   <description>Min. Passiv ring width outside of sealring = 4.20</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.f.Activ</name>
+   <description>Min. Passiv ring outside of sealring space to EdgeSeal-Activ = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.f.pSD</name>
+   <description>Min. Passiv ring outside of sealring space to EdgeSeal-pSD = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.f.Metal1</name>
+   <description>Min. Passiv ring outside of sealring space to EdgeSeal-Metal1 = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.f.Metal2</name>
+   <description>Min. Passiv ring outside of sealring space to EdgeSeal-Metal2 = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.f.Metal3</name>
+   <description>Min. Passiv ring outside of sealring space to EdgeSeal-Metal3 = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.f.Metal4</name>
+   <description>Min. Passiv ring outside of sealring space to EdgeSeal-Metal4 = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.f.Metal5</name>
+   <description>Min. Passiv ring outside of sealring space to EdgeSeal-Metal5 = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.f.TopMetal1</name>
+   <description>Min. Passiv ring outside of sealring space to EdgeSeal-TopMetal1 = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Seal.f.TopMetal2</name>
+   <description>Min. Passiv ring outside of sealring space to EdgeSeal-TopMetal2 = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

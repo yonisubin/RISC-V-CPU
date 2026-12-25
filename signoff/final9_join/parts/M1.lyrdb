@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='M1.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>M1.c</name>
+   <description>Min. Metal1 enclosure of Cont = 0.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>M1.c1</name>
+   <description>Min. Metal1 endcap enclosure of Cont (For contacts at Metal1 corners at least one side must be treated as an endcap and for the other sides rule M1.c can be applied.) = 0.05</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>M1.d</name>
+   <description>Min. Metal1 area (µm²) = 0.09</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

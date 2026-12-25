@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='parts/Rppd.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>Rppd.a</name>
+   <description>Min. GatPoly width = 0.50</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Rppd.b</name>
+   <description>Min. pSD enclosure of GatPoly = 0.18</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Rppd.c</name>
+   <description>Min. and max. SalBlock space to Cont = 0.20</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Rppd.d</name>
+   <description>Min. EXTBlock enclosure of GatPoly = 0.18</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Rppd.e</name>
+   <description>Min. SalBlock length = 0.50</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

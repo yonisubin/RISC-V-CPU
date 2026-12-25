@@ -1,0 +1,507 @@
+{
+ "gds": "4d57e904b1880fe32abb1a88a60540484e0e10b07b8252692a3f5e31c796c72b",
+ "rule_files": "760b4f2c6055ffd5490db0c9fb551ff09e48a57b1585d7e9df045606b57ddc08",
+ "klayout": "KLayout 0.30.14",
+ "deck": "sg13g2_maximal.drc",
+ "rules": {
+  "AFil.b": 0,
+  "AFil.i": 0,
+  "AFil.a1": 0,
+  "AFil.a": 0,
+  "Act.e": 0,
+  "Act.c": 0,
+  "Act.d": 0,
+  "Cnt.g": 0,
+  "Cnt.h": 0,
+  "Cnt.j": 0,
+  "Cnt.b1": 0,
+  "Cnt.f": 0,
+  "CntB.h": 0,
+  "CntB.b": 0,
+  "CntB.a": 0,
+  "CntB.j": 0,
+  "CntB.a1": 0,
+  "CntB.g": 0,
+  "CntB.g2": 0,
+  "CntB.d": 0,
+  "CntB.f": 0,
+  "CntB.g1": 0,
+  "CntB.b2": 0,
+  "CntB.c": 0,
+  "CntB.e": 0,
+  "EXTB.c": 0,
+  "EXTB.b": 0,
+  "EXTB.a": 0,
+  "GFil.f": 0,
+  "GFil.a": 0,
+  "GFil.j": 0,
+  "GFil.c": 0,
+  "GFil.b": 0,
+  "Gat.a3": 0,
+  "Gat.b1": 0,
+  "Gat.e": 0,
+  "Gat.a4": 0,
+  "Gat.c": 0,
+  "Gat.f": 0,
+  "LBE.f": 0,
+  "LBE.e.dfPad": 0,
+  "LBE.b2": 0,
+  "LBE.e.Passiv": 0,
+  "LU.a": 0,
+  "LU.c": 0,
+  "LU.c1": 0,
+  "LU.d": 0,
+  "LU.d1": 0,
+  "M1.c": 0,
+  "M1.c1": 0,
+  "M1.d": 0,
+  "M1Fil.b": 0,
+  "M1Fil.a1": 0,
+  "M1Fil.d": 0,
+  "M2.c": 0,
+  "M2.d": 0,
+  "M2.c1": 0,
+  "M2Fil.a1": 0,
+  "M2Fil.b": 0,
+  "M2Fil.d": 0,
+  "M3.d": 0,
+  "M3.c1": 0,
+  "M3.c": 0,
+  "M3Fil.a1": 0,
+  "M3Fil.b": 0,
+  "M3Fil.d": 0,
+  "M4.d": 0,
+  "M4.c": 0,
+  "M4.c1": 0,
+  "M4Fil.d": 0,
+  "M4Fil.b": 0,
+  "M4Fil.a1": 0,
+  "M5.c1": 0,
+  "M5.c": 0,
+  "M5.d": 0,
+  "M5Fil.d": 0,
+  "M5Fil.a1": 0,
+  "M5Fil.b": 0,
+  "MIM.g": 0,
+  "MIM.f": 0,
+  "MIM.h": 0,
+  "MIM.a": 0,
+  "MIM.b": 0,
+  "MIM.e": 0,
+  "NBL.a": 0,
+  "NBLB.b": 0,
+  "NBLB.d": 0,
+  "NBLB.c": 0,
+  "NBLB.a": 0,
+  "NW.c1": 0,
+  "NW.f": 0,
+  "NW.e1.dig": 0,
+  "NW.e1": 0,
+  "NW.e": 0,
+  "NW.c1.dig": 0,
+  "NW.c": 0,
+  "NW.a": 0,
+  "NW.d1.dig": 0,
+  "NW.d": 0,
+  "NW.d1": 0,
+  "PWB.b": 0,
+  "PWB.c": 0,
+  "PWB.a": 0,
+  "Pad.dR": 0,
+  "Pad.kR": 0,
+  "Pad.bR": 0,
+  "Pad.jR": 0,
+  "Pad.d1R": 72,
+  "Pad.a1": 0,
+  "Pad.aR": 0,
+  "Pad.gR": 0,
+  "Pad.d": 0,
+  "Padc.d": 0,
+  "Rhi.e": 0,
+  "Rhi.d": 0,
+  "Rhi.c": 0,
+  "Rhi.a": 0,
+  "Rhi.b": 0,
+  "Rhi.f": 0,
+  "Rppd.a": 0,
+  "Rppd.d": 0,
+  "Rppd.b": 0,
+  "Rppd.c": 0,
+  "Rppd.e": 0,
+  "Rsil.b": 0,
+  "Rsil.d": 0,
+  "Rsil.f": 0,
+  "Rsil.e": 0,
+  "Rsil.a": 0,
+  "Rsil.c": 0,
+  "Sal.a": 0,
+  "Sal.c": 0,
+  "Sal.e": 0,
+  "Sal.d": 0,
+  "Sal.b": 0,
+  "Sdiod.a": 0,
+  "Seal.d.TopVia1": 0,
+  "Seal.a_Metal5": 0,
+  "Seal.a_Metal2": 0,
+  "Seal.f.Metal1": 0,
+  "Seal.c1.Via2": 0,
+  "Seal.f.Metal2": 0,
+  "Seal.c1.Via4": 0,
+  "Seal.f.TopMetal1": 0,
+  "Seal.c": 0,
+  "Seal.a_TopMetal2": 0,
+  "Seal.a_pSD": 0,
+  "Seal.c2": 0,
+  "Seal.f.pSD": 0,
+  "Seal.f.Metal5": 0,
+  "Seal.d.Via1": 0,
+  "Seal.f.Metal4": 0,
+  "Seal.a_TopMetal1": 0,
+  "Seal.c1.Via1": 0,
+  "Seal.d.Via2": 0,
+  "Seal.a_Metal3": 0,
+  "Seal.e": 0,
+  "Seal.a_Activ": 0,
+  "Seal.d.Via4": 0,
+  "Seal.f.Metal3": 0,
+  "Seal.f.TopMetal2": 0,
+  "Seal.c1.Via3": 0,
+  "Seal.d.Via3": 0,
+  "Seal.a_Metal4": 0,
+  "Seal.f.Activ": 0,
+  "Seal.a_Metal1": 0,
+  "Seal.d.Cont": 0,
+  "Seal.c3": 0,
+  "Seal.d.TopVia2": 0,
+  "Slt.f.TM1": 0,
+  "Slt.e.M5": 0,
+  "Slt.e.M3": 0,
+  "Slt.b.TM2": 0,
+  "Slt.a.M5": 0,
+  "Slt.h2.M4": 0,
+  "Slt.f.M1": 0,
+  "Slt.a.TM2": 0,
+  "Slt.a.M1": 0,
+  "Slt.g.M5": 0,
+  "Slt.e.TM2": 0,
+  "Slt.a.M3": 0,
+  "Slt.g.TM1": 0,
+  "Slt.c.TM2": 0,
+  "Slt.e.TM1": 0,
+  "Slt.h4": 0,
+  "Slt.c.TM1": 0,
+  "Slt.c.M1": 0,
+  "Slt.b.M3": 0,
+  "Slt.c.M5": 0,
+  "Slt.h3": 0,
+  "Slt.f.M5": 0,
+  "Slt.b.M1": 0,
+  "Slt.b.M2": 0,
+  "Slt.b.TM1": 0,
+  "Slt.h2.M5": 0,
+  "Slt.h2.M3": 0,
+  "Slt.c.M2": 0,
+  "Slt.a.M4": 0,
+  "Slt.a.M2": 0,
+  "Slt.e.M2": 0,
+  "Slt.f.M3": 0,
+  "Slt.b.M4": 0,
+  "Slt.e.M4": 0,
+  "Slt.e.M1": 0,
+  "Slt.h1": 0,
+  "Slt.f.M4": 0,
+  "Slt.a.TM1": 0,
+  "Slt.f.M2": 0,
+  "Slt.f.TM2": 0,
+  "Slt.h2.M2": 0,
+  "Slt.b.M5": 0,
+  "Slt.c.M4": 0,
+  "Slt.c.M3": 0,
+  "TGO.e": 0,
+  "TGO.a": 0,
+  "TGO.c": 0,
+  "TGO.b": 0,
+  "TGO.d": 0,
+  "TM1Fil.a": 0,
+  "TM1Fil.d": 0,
+  "TM1Fil.b": 0,
+  "TM2Fil.b": 0,
+  "TM2Fil.a": 0,
+  "TM2Fil.d": 0,
+  "V1.b1": 0,
+  "V1.c1": 0,
+  "V2.c1": 0,
+  "V2.b1": 0,
+  "V3.c1": 0,
+  "V3.b1": 0,
+  "V4.c1": 0,
+  "V4.b1": 0,
+  "nSDB.a": 0,
+  "nSDB.b": 0,
+  "nSDB.e": 0,
+  "nSDB.c": 0,
+  "nmosi.g": 0,
+  "nmosi.c": 0,
+  "nmosi.d": 0,
+  "nmosi.f": 0,
+  "nmosi.b": 0,
+  "npn13G2.a": 0,
+  "npn13G2L.a": 0,
+  "npn13G2L.b": 0,
+  "npn13G2V.a": 0,
+  "npn13G2V.b": 0,
+  "npnG2.d.PWell_block": 0,
+  "npnG2.d.nSD_block": 0,
+  "npnG2.d2": 0,
+  "npnG2.c": 0,
+  "npnG2.d.N_Activ": 0,
+  "npnG2.e": 0,
+  "npnG2.b": 0,
+  "npnG2.d1": 0,
+  "npnG2.d.nBuLay": 0,
+  "npnG2.d.NWell": 0,
+  "pSD.d": 0,
+  "pSD.n": 0,
+  "pSD.b": 0,
+  "pSD.i1": 0,
+  "pSD.j": 0,
+  "pSD.m": 0,
+  "pSD.g": 0,
+  "pSD.k": 0,
+  "pSD.f": 0,
+  "pSD.j1": 0,
+  "pSD.e": 0,
+  "pSD.l": 0,
+  "pSD.c": 0,
+  "pSD.i": 0,
+  "pSD.d1": 0,
+  "pSD.a": 0
+ },
+ "recommended": [
+  "Pad.aR",
+  "Pad.bR",
+  "Pad.dR",
+  "Pad.d1R",
+  "Pad.gR",
+  "Pad.jR",
+  "Pad.kR"
+ ],
+ "violations": {
+  "Pad.d1R": {
+   "bondpad_70x70_novias to sg13g2_Filler200": 36,
+   "bondpad_70x70_novias to sg13g2_IOPadVdd": 4,
+   "bondpad_70x70_novias to sg13g2_IOPadVss": 4,
+   "bondpad_70x70_novias to sg13g2_IOPadInOut30mA": 17,
+   "bondpad_70x70_novias to sg13g2_IOPadIOVdd": 4,
+   "bondpad_70x70_novias to sg13g2_IOPadIOVss": 4,
+   "bondpad_70x70_novias to sg13g2_IOPadIn": 3
+  }
+ },
+ "problems": [],
+ "parts": {
+  "AFil": [
+   6,
+   618
+  ],
+  "Act": [
+   57,
+   717
+  ],
+  "Cnt": [
+   577,
+   6874
+  ],
+  "CntB": [
+   408,
+   6875
+  ],
+  "EXTB": [
+   5,
+   562
+  ],
+  "GFil": [
+   7,
+   623
+  ],
+  "Gat": [
+   183,
+   1495
+  ],
+  "LBE": [
+   5,
+   530
+  ],
+  "LU.a": [
+   1180,
+   3305
+  ],
+  "LU.c": [
+   708,
+   12057
+  ],
+  "LU.c1": [
+   306,
+   3865
+  ],
+  "LU.d": [
+   1976,
+   13306
+  ],
+  "LU.d1": [
+   708,
+   3851
+  ],
+  "M1": [
+   111,
+   1710
+  ],
+  "M1Fil": [
+   4,
+   603
+  ],
+  "M2": [
+   18,
+   837
+  ],
+  "M2Fil": [
+   5,
+   624
+  ],
+  "M3": [
+   14,
+   762
+  ],
+  "M3Fil": [
+   4,
+   605
+  ],
+  "M4": [
+   9,
+   636
+  ],
+  "M4Fil": [
+   7,
+   701
+  ],
+  "M5": [
+   20,
+   798
+  ],
+  "M5Fil": [
+   6,
+   698
+  ],
+  "MIM": [
+   4,
+   530
+  ],
+  "NBL": [
+   6,
+   611
+  ],
+  "NBLB": [
+   3,
+   516
+  ],
+  "NW": [
+   146,
+   1080
+  ],
+  "PWB": [
+   8,
+   612
+  ],
+  "Pad": [
+   9,
+   606
+  ],
+  "Padc": [
+   4,
+   565
+  ],
+  "Rhi": [
+   26,
+   780
+  ],
+  "Rppd": [
+   20,
+   689
+  ],
+  "Rsil": [
+   6,
+   581
+  ],
+  "Sal": [
+   16,
+   721
+  ],
+  "Sdiod": [
+   303,
+   7031
+  ],
+  "Seal": [
+   47,
+   669
+  ],
+  "Slt": [
+   109,
+   917
+  ],
+  "TGO": [
+   137,
+   1464
+  ],
+  "TM1Fil": [
+   4,
+   567
+  ],
+  "TM2Fil": [
+   4,
+   568
+  ],
+  "V1": [
+   16,
+   675
+  ],
+  "V2": [
+   17,
+   704
+  ],
+  "V3": [
+   10,
+   625
+  ],
+  "V4": [
+   34,
+   846
+  ],
+  "nSDB": [
+   32,
+   747
+  ],
+  "nmosi": [
+   15,
+   622
+  ],
+  "npn13G2": [
+   4,
+   562
+  ],
+  "npn13G2L": [
+   4,
+   562
+  ],
+  "npn13G2V": [
+   4,
+   562
+  ],
+  "npnG2": [
+   78,
+   1184
+  ],
+  "pSD": [
+   971,
+   7491
+  ]
+ }
+}

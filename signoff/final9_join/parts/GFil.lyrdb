@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='GFil.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>GFil.a</name>
+   <description>Max. GatPoly:filler width = 5.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>GFil.b</name>
+   <description>Min. GatPoly:filler width = 0.70</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>GFil.c</name>
+   <description>Min. GatPoly:filler space = 0.80</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>GFil.f</name>
+   <description>Min. GatPoly:filler space to TRANS = 1.10</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>GFil.j</name>
+   <description>Min. GatPoly:filler extension over Activ:filler (end cap) = 0.18</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='M1Fil.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>M1Fil.a1</name>
+   <description>Min. Metal1:filler width = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>M1Fil.b</name>
+   <description>Min. Metal1:filler space = 0.42</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>M1Fil.d</name>
+   <description>Min. Metal1:filler space to TRANS = 1.00</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='parts/Act.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>Act.c</name>
+   <description>Min. Activ drain/source extension = 0.23</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Act.d</name>
+   <description>Min. Activ area (µm²) = 0.122</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Act.e</name>
+   <description>Min. Activ enclosed area (µm²) = 0.15</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

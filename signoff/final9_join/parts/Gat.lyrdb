@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='parts/Gat.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>Gat.a3</name>
+   <description>Min. GatPoly width for channel length of 3.3 V NFET = 0.45</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Gat.a4</name>
+   <description>Min. GatPoly width for channel length of 3.3 V PFET = 0.4</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Gat.b1</name>
+   <description>Min. space between unrelated 3.3 V GatPoly over Activ regions = 0.25</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Gat.c</name>
+   <description>Min. GatPoly extension over Activ (end cap) = 0.18</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Gat.e</name>
+   <description>Min. GatPoly area (µm²) = 0.09</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>Gat.f</name>
+   <description>45-degree and 90-degree angles for GatPoly on Activ area are not allowed</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

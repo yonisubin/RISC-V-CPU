@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='parts/CntB.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>CntB.a</name>
+   <description>Min. and max. ContBar width = 0.16</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>CntB.a1</name>
+   <description>Min. ContBar length = 0.34</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>CntB.b</name>
+   <description>Min. ContBar space = 0.28</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>CntB.b2</name>
+   <description>Min. ContBar space to Cont = 0.22</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>CntB.c</name>
+   <description>Min. Activ enclosure of ContBar = 0.07</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>CntB.d</name>
+   <description>Min. GatPoly enclosure of ContBar = 0.07</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>CntB.e</name>
+   <description>Min. ContBar on GatPoly space to Activ = 0.14</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>CntB.f</name>
+   <description>Min. ContBar on Activ space to GatPoly = 0.11</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>CntB.g</name>
+   <description>ContBar must be within Activ or GatPoly</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>CntB.g1</name>
+   <description>Min. pSD space to ContBar on nSD-Activ = 0.09</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>CntB.g2</name>
+   <description>Min. pSD overlap of ContBar on pSD-Activ = 0.09</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>CntB.h</name>
+   <description>ContBar must be covered with Metal1</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>CntB.j</name>
+   <description>ContBar on GatPoly over Activ is not allowed</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

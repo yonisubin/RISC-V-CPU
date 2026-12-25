@@ -1,0 +1,23 @@
+2026-12-25 00:34:03 +0000: Memory Usage (425080K) : Starting running IHP-SG13G2 Klayout DRC maximum runset on /opt/rv/run9/chip.gds
+2026-12-25 00:34:03 +0000: Memory Usage (425080K) : Ruby Version for klayout: 3.2.3
+2026-12-25 00:34:04 +0000: Memory Usage (526320K) : Loading database to memory is complete.
+2026-12-25 00:34:04 +0000: Memory Usage (526320K) : IHP-SG13G2 Klayout DRC maximum runset output at: /opt/rv/run9/parts/CntB.lyrdb
+2026-12-25 00:34:04 +0000: Memory Usage (526320K) : Evaluate switches.
+2026-12-25 00:34:04 +0000: Memory Usage (526320K) : Klayout will use 1 thread(s)
+2026-12-25 00:34:04 +0000: Memory Usage (526320K) : deep mode is enabled for sg13g2_maximal runset.
+Rule CntB.a: 0 error(s)
+Rule CntB.a: 0 error(s)
+Rule CntB.a1: 0 error(s)
+Rule CntB.b: 0 error(s)
+Rule CntB.b2: 0 error(s)
+Rule CntB.c: 0 error(s)
+Rule CntB.d: 0 error(s)
+Rule CntB.e: 0 error(s)
+Rule CntB.f: 0 error(s)
+Rule CntB.g: 0 error(s)
+Rule CntB.g1: 0 error(s)
+Rule CntB.g2: 0 error(s)
+Rule CntB.h: 0 error(s)
+Rule CntB.j: 0 error(s)
+Number of DRC errors for maximum rule set: 0
+2026-12-25 00:40:47 +0000: Memory Usage (2909576K) : KLayout DRC run for maximum ruleSet completed in 403.38 seconds

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='LBE.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>LBE.b2</name>
+   <description>Min. LBE area (µm²) = 30000.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>LBE.e.dfPad</name>
+   <description>Min. LBE space to dfpad and Passiv = 50.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>LBE.e.Passiv</name>
+   <description>Min. LBE space to dfpad and Passiv = 50.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>LBE.f</name>
+   <description>Min. LBE space to Activ = 30.00</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

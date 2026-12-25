@@ -1,0 +1,49 @@
+== final9 4d57e904b1880fe32abb1a88a60540484e0e10b07b8252692a3f5e31c796c72b
+== 1 tables
+{'gds': '4d57e904b1880fe32abb1a88a60540484e0e10b07b8252692a3f5e31c796c72b', 'rule_files': '760b4f2c6055ffd5490db0c9fb551ff09e48a57b1585d7e9df045606b57ddc08', 'klayout': 'KLayout 0.30.14'}
+37 tables, 550 rules, 0 violations
+DRC PASSED
+== 2 second deck
+Pad.d1R                72 recommended  {'bondpad_70x70_novias to sg13g2_Filler200': 36, 'bondpad_70x70_novias to sg13g2_IOPadVdd': 4, 'bondpad_70x70_novias to sg13g2_IOPadVss': 4, 'bondpad_70x70_novias to sg13g2_IOPadInOut30mA': 17, 'bondpad_70x70_novias to sg13g2_IOPadIOVdd': 4, 'bondpad_70x70_novias to sg13g2_IOPadIOVss': 4, 'bondpad_70x70_novias to sg13g2_IOPadIn': 3}
+51 parts, 272 of 272 rules have a result
+violated: 0 rules, and 1 recommended ones
+DECK COMPLETE
+0
+TM2.bR: 0 places
+== 3 join
+note: no Magic DRC was given
+5 steps joined in WORK/join9, GDS 4d57e904b1880fe32abb1a88a60540484e0e10b07b8252692a3f5e31c796c72b
+== 4 pad slew and sign-off
+ok    Lint errors                      0
+ok    Inferred latches                 0
+ok    Synthesis check                  0
+ok    Routing DRC                      0
+FAIL  Magic DRC                        not run
+ok    KLayout DRC                      0
+ok    Layout XOR                       0
+note  Overlaps on outlines             18193, judged in the GDS
+ok    LVS                              0
+ok    Antenna                          0
+ok    Disconnected pins                1, only u_pad_uart_tx/p2c
+ok    Power grid                       0
+ok    Unannotated nets                 0
+EXC   Max slew: gen_gpio[2].u_pad/pad 3.507799 ns, limit 3.500000
+EXC   Max slew: gen_gpio[4].u_pad/pad 3.507540 ns, limit 3.500000
+ok    Max slew                         2, all accepted exceptions
+ok    Max capacitance                  0
+ok    Density                          0
+ok    KLayout antenna                  0
+ok    Max fanout                       31 nets, at most 8 gates, rest antenna diodes
+ok    Fill complete, nothing else changed 0
+ok    Supplies traced through pads     0
+ok    Illegal overlaps in the GDS      0, pad ring from Metal2 up
+ok    KLayout second deck              0
+ok    Second deck, recommended rules   accepted: Pad.d1R
+ok    Power straps, recommended rule   0
+ok    setup nom_fast_1p32V_m40C        11.762 ns slack
+ok    setup nom_typ_1p20V_25C          8.187 ns slack
+ok    setup nom_slow_1p08V_125C        1.559 ns slack
+ok    hold nom_fast_1p32V_m40C         0.174 ns slack
+ok    hold nom_typ_1p20V_25C           0.378 ns slack
+ok    hold nom_slow_1p08V_125C         0.739 ns slack
+SIGN-OFF FAILED

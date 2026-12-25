@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='MIM.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>MIM.a</name>
+   <description>Min. MIM width = 1.14</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>MIM.b</name>
+   <description>Min. MIM space = 0.60</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>MIM.e</name>
+   <description>Min. TopMetal1 space to MIM = 0.60</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>MIM.f</name>
+   <description>Min. MIM area per MIM device (µm²) = 1.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>MIM.g</name>
+   <description>Max. MIM area per MIM device (µm²) = 5625.00</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>MIM.h</name>
+   <description>TopVia1 must be over MIM</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>

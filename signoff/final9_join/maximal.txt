@@ -1,0 +1,4 @@
+Pad.d1R                72 recommended  {'bondpad_70x70_novias to sg13g2_Filler200': 36, 'bondpad_70x70_novias to sg13g2_IOPadVdd': 4, 'bondpad_70x70_novias to sg13g2_IOPadVss': 4, 'bondpad_70x70_novias to sg13g2_IOPadInOut30mA': 17, 'bondpad_70x70_novias to sg13g2_IOPadIOVdd': 4, 'bondpad_70x70_novias to sg13g2_IOPadIOVss': 4, 'bondpad_70x70_novias to sg13g2_IOPadIn': 3}
+51 parts, 272 of 272 rules have a result
+violated: 0 rules, and 1 recommended ones
+DECK COMPLETE
