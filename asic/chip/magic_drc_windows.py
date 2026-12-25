@@ -1,387 +1,221 @@
 #!/usr/bin/env python3
-"""Runs Magic's full DRC on the finished chip in windows, on one or more machines.
+"""Runs Magic's drc(full) on a finished layout in windows, without the SRAM interiors.
 
-UNPROVEN: no window has finished with this script yet, and check_signoff.py does
-not accept its result. See "Magic DRC in windows" in asic/README.md.
+  mwin.py run   GDS OUT --pdk DIR [--top NAME] [--part I/N] [--jobs N] [--plant]
+  mwin.py merge GDS OUT --pdk DIR [--top NAME] --json FILE
 
-One run over the whole chip takes too long. Magic checks only a box, so here each
-window gets a process of its own, and the windows overlap and cover the chip.
+Magic needs very long for the whole chip at once, so each window is checked by a
+process of its own. It gets every shape that comes within AROUND of the window,
+whole and FLAT, without cells: Magic skips errors inside cells in some places, and
+reports others that only come from how shapes are divided between cells. The windows
+overlap and cover the layout.
 
-  magic_drc_windows.py run   GDS SHA256 OUT --pdk DIR [--part I/N] [--jobs N]
-  magic_drc_windows.py merge GDS SHA256 OUT --pdk DIR
+Each SRAM is replaced by IHP's real Metal1 to Metal4 shapes that come within BAND
+of its edge, whole. Everything else in the SRAMs is NOT checked, nor are distances
+to it: the rest of Metal1 to Metal3, the vias, and all layers below Metal1. (The
+outline from IHP's LEF file is no use here: Magic takes it for solid metal and
+reports errors against the metal fill and the wires beside the SRAM.)
 
-A window is given the real layout around it as far as any rule reaches. A layer
-without rules (comment) covers everything, because Magic otherwise skips errors in
-cells that nothing touches. Each window leaves X_Y.txt (errors), X_Y.log and
-X_Y.json in OUT. Copy the files of all machines into one OUT before merging. The
-merge fails if a window is missing, did not finish, or had other input.
+--plant adds errors to every window, two cells deep and in turned and mirrored cells
+before the flattening: width, spacing and enclosure, in metal, GatPoly and Activ, and
+a bar too close to a real SRAM shape where the window has an SRAM edge. It fails
+unless Magic reports them all. Such windows are tests; the merge lists them apart.
 
---plant adds errors to each window, some of them inside cells, and fails unless
-Magic reports all of them. Such windows are tests and are never merged.
+"ran" for a window means that Magic reached its end, not that it found no errors.
 """
-
-import argparse
-import hashlib
-import json
-import math
-import os
-import re
-import subprocess
-import sys
-import time
-from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
-from multiprocessing import get_context
+import argparse, hashlib, json, math, os, random, re, subprocess, sys, time
+from multiprocessing import Pool
 from pathlib import Path
-from threading import Lock
-
 import klayout.db as kdb
 
-AROUND = 150.0  # um of layout around a window; drc(full) reaches this far
-OVERLAP = 20.0  # um shared by neighbouring windows
-TOP = "chip"
-# As in LibreLane's Magic.DRC, with MAGIC_GDS_FLATGLOB of the PDK.
+SIZE, AROUND, OVERLAP, BAND = 150.0, 30.0, 5.0, 15.0  # um
+SRAM = "RM_IHPSG13_1P_2048x32_c2_bm_bist"
+METALS = (8, 10, 30, 50)
 SCRIPT = """\
 crashbackups disable
 locking disable
 units internal
-gds noduplicates true
 gds readonly true
 gds maskhints true
-foreach glob {lvsres_* VIA_M1_* VIA_M2_* *_CELL_CORNER RSC_* *_CELL_SUB} {
-    gds flatglob $glob
-}
 gds read $::env(CUT_GDS)
 magic::suspendall
 load $::env(TOP_CELL)
-set scale [cif scale out]
-proc place {um} {
-    global scale
-    box values {*}[lmap v $um {expr {round($v / $scale)}}]
-}
 select top cell
-place $::env(COVER)
-paint comment
-place $::env(WINDOW)
+puts "TOP [box values]"
+set s [cif scale out]
+box values {*}[lmap v $::env(WINDOW) {expr {round($v / $s)}}]
 drc euclidean on
 drc style drc(full)
 puts "STYLE [drc list style]"
 drc check
-set count 0
-set file [open $::env(ERRORS) w]
+set n 0
+set f [open $::env(ERRORS) w]
 foreach {why boxes} [drc listall why] {
     foreach b $boxes {
-        puts $file "$why\\t[lmap v $b {format %.4f [expr {$v * $scale}]}]"
-        incr count
+        puts $f "$why\\t[lmap v $b {format %.3f [expr {$v * $s}]}]"
+        incr n
     }
 }
-close $file
-puts "WINDOW DONE $count"
+close $f
+puts "WINDOW DONE $n"
 quit -noprompt
 """
 
+def sha(p): 
+    with open(p, "rb") as f: return hashlib.file_digest(f, "sha256").hexdigest()
 
-def sha256(path: Path) -> str:
-    with path.open("rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()
-
-
-def windows(die: kdb.DBox, size: float) -> dict[str, kdb.DBox]:
-    """The boxes to check. Together they cover the die, with the overlap."""
-    nx, ny = math.ceil(die.width() / size), math.ceil(die.height() / size)
+def grid(die):
+    nx, ny = math.ceil(die.width() / SIZE), math.ceil(die.height() / SIZE)
     dx, dy = die.width() / nx, die.height() / ny
-    return {
-        f"{x}_{y}": kdb.DBox(
-            die.left + x * dx, die.bottom + y * dy,
-            die.left + (x + 1) * dx, die.bottom + (y + 1) * dy,
-        ).enlarged(OVERLAP / 2, OVERLAP / 2)
-        for y in range(ny)
-        for x in range(nx)
-    }  # fmt: skip
+    return {f"{x}_{y}": kdb.DBox(die.left + x*dx, die.bottom + y*dy, die.left + (x+1)*dx, die.bottom + (y+1)*dy)
+            .enlarged(OVERLAP/2, OVERLAP/2) for y in range(ny) for x in range(nx)}
 
+class Chip:
+    def __init__(self, gds, top):
+        self.ly = kdb.Layout(); self.ly.read(str(gds)); self.top = self.ly.top_cell()
+        assert self.top.name == top and self.ly.dbu == 0.001
+        self.edge, self.srams, cell = {}, [], self.ly.cell(SRAM)
+        if cell:
+            whole, d = cell.bbox(), int(BAND * 1000)
+            band = kdb.Region(whole) - kdb.Region(whole.enlarged(-d, -d))
+            for m in METALS:
+                shapes = kdb.Region(cell.begin_shapes_rec(self.ly.layer(m, 0))).merged().interacting(band)
+                self.edge[m] = kdb.Shapes(); self.edge[m].insert(shapes)
+            self.srams = [i.trans for i in self.top.each_inst() if i.cell.cell_index() == cell.cell_index()]
+            assert len(self.srams) == sum(1 for i in self.ly.each_cell() for x in i.each_inst() if x.cell.cell_index() == cell.cell_index())
+            self.sram = cell.cell_index()
 
-def prune(cell: kdb.Cell, box: kdb.Box, depth: int) -> None:
-    """Drops what does not touch the box; for the fill, inside its cells too."""
-    layout = cell.layout()
-    for instance in [i for i in cell.each_inst() if not i.bbox().touches(box)]:
-        instance.delete()
-    for index in layout.layer_indexes():
-        shapes = cell.shapes(index)
-        if shapes.is_empty():
-            continue
-        keep = kdb.Shapes()
-        for shape in shapes.each_touching(box):
-            keep.insert(shape)
-        shapes.clear()
-        shapes.insert(keep)
-    if depth:
-        for instance in list(cell.each_inst()):
-            if not instance.is_regular_array():
-                prune(instance.cell, box.transformed(instance.trans.inverted()), depth - 1)
+    def cut(self, path, window, plant):
+        ly, b = self.ly, window.enlarged(AROUND, AROUND).to_itype(self.ly.dbu)
+        o = kdb.Layout(); o.dbu = ly.dbu; q = o.create_cell(self.top.name); near = {m: kdb.Shapes() for m in METALS}
+        for m, shapes in self.edge.items():
+            for t in self.srams:
+                for x in shapes.each_touching(b.transformed(t.inverted())): near[m].insert(x, kdb.ICplxTrans(t))
+        places, planted = self.plant(window, near) if plant else ([], [])
+        for li in ly.layer_indexes():
+            s, it = q.shapes(o.layer(ly.get_info(li))), self.top.begin_shapes_rec_touching(li, b)
+            if self.srams: it.unselect_cells([self.sram])
+            while not it.at_end():
+                if not it.shape().is_text(): s.insert(it.shape(), it.trans())
+                it.next()
+        for m in METALS: q.shapes(o.layer(m, 0)).insert(near[m])
+        for i in planted: i.delete()
+        o.write(str(path)); return places, sum(q.shapes(li).size() for li in o.layer_indexes())
 
+    def plant(self, window, near):
+        """Shapes in a cell in a cell, each turned; their places in the top cell."""
+        inner = window.enlarged(-4, -4).to_itype(self.ly.dbu); rnd = random.Random(str(window)); places, planted = [], []
+        B = kdb.Box; ly = self.ly
+        def layers(l): return [ly.layer(l, 0), ly.layer(l, 22)]
+        def free(ls, box):
+            for l in ls:
+                if l in near and any(True for _ in near[l].each_touching(box)): return False
+                for li in layers(l):
+                    it = self.top.begin_shapes_rec_touching(li, box)
+                    if self.srams: it.unselect_cells([self.sram])
+                    if not it.at_end(): return False
+            return True
+        def put(kind, rule, shapes, trans):
+            leaf, mid = ly.create_cell("planted_leaf"), ly.create_cell("planted_mid")
+            for l, x in shapes: leaf.shapes(ly.layer(l, 0)).insert(x)
+            turn = kdb.Trans(rnd.randrange(4), rnd.random() < 0.5, 0, 0)
+            mid.insert(kdb.CellInstArray(leaf.cell_index(), turn))
+            planted.append(self.top.insert(kdb.CellInstArray(mid.cell_index(), trans * turn.inverted())))
+            box = B()
+            for _, x in shapes: box += x
+            places.append((kind, rule, box.transformed(trans).to_dtype(ly.dbu)))
+        P = "[Pp]oly width"
+        kinds = [("Metal1 width", "M1.a", [(8, B(0, 0, 50, 600))]), ("Metal3 width", "M3.a", [(30, B(0, 0, 100, 600))]),
+                 ("Metal5 width", "M5.a", [(67, B(0, 0, 100, 600))]), ("GatPoly width", "Gat.a", [(5, B(0, 0, 60, 900))]),
+                 ("Activ width", "Act.a", [(1, B(0, 0, 60, 900))]), ("NWell width", "NW.a", [(31, B(0, 0, 300, 2000))]),
+                 ("Metal2 spacing", "M2.b", [(10, B(0, 0, 400, 800)), (10, B(500, 0, 900, 800))]),
+                 ("Metal4 spacing", "M4.b", [(50, B(0, 0, 400, 800)), (50, B(500, 0, 900, 800))]),
+                 ("Via2 enclosure", "V2.c|M2.c|M3.c", [(10, B(0, 0, 190, 1000)), (10, B(0, 200, 800, 1000)), (30, B(-300, -300, 800, 1000)), (29, B(0, 0, 190, 190))])]
+        for kind, rule, shapes in kinds:
+            box = B()
+            for _, x in shapes: box += x
+            ls = {l for l, _ in shapes} | ({5, 1, 31, 14} if kind[0] in "GAN" else set())
+            for _ in range(3000):
+                t = kdb.Trans(rnd.randrange(4), rnd.random() < 0.5, rnd.randint(inner.left, inner.right), rnd.randint(inner.bottom, inner.top))
+                y = box.transformed(t)
+                if inner.contains(y.p1) and inner.contains(y.p2) and free(ls, y.enlarged(450, 450)) and all(not y.to_dtype(ly.dbu).enlarged(2, 2).touches(p[2]) for p in places):
+                    put(kind, rule, shapes, t); break
+        for m in METALS[1:] if self.srams else ():  # 0.1 um from a real shape of the SRAM; 0.2 um or more is the minimum
+            done = False; n = METALS.index(m) + 1
+            for x in list(near[m].each())[:6000]:
+                e = x.bbox()
+                for y in (B(e.left, e.top + 100, e.left + 2000, e.top + 400), B(e.left, e.bottom - 400, e.left + 2000, e.bottom - 100),
+                          B(e.right + 100, e.bottom, e.right + 400, e.bottom + 2000), B(e.left - 400, e.bottom, e.left - 100, e.bottom + 2000)):
+                    if inner.contains(y.p1) and inner.contains(y.p2) and free({m}, y.enlarged(60, 60)):
+                        put(f"SRAM Metal{n} spacing", f"M{n}.b", [(m, y)], kdb.Trans()); done = True; break
+                if done: break
+        return places, planted
 
-def plant(layout: kdb.Layout, window: kdb.DBox) -> list[list[float]]:
-    """Metal1 bars that are too narrow: in the top cell and in the cells below."""
-    layer = layout.layer(8, 0)
-    top = layout.top_cell()
-    inner = window.enlarged(-OVERLAP, -OVERLAP).to_itype(layout.dbu)
-    used = kdb.Region(top.begin_shapes_rec_touching(layer, inner)).sized(400)
-    places = []
+def errors(path):
+    rows = [l.rsplit("\t", 1) for l in Path(path).read_text().splitlines()]
+    return [(w, kdb.DBox(*map(float, b.split()))) for w, b in rows]
 
-    def bar(cell, trans, x, y):
-        shape = kdb.Box(x, y, x + 50, y + 600)
-        used.insert(shape.enlarged(400, 400))
-        cell.shapes(layer).insert(shape.transformed(trans.inverted()))
-        places.append(shape.to_dtype(layout.dbu))
+def one(name):
+    window, base = GRID[name], ARGS.out / (("plant_" if ARGS.plant else "") + name)
+    rec = base.with_suffix(".json")
+    if rec.exists():
+        old = json.loads(rec.read_text())
+        if old["ran"] and not old["missed"] and all(old[k] == v for k, v in SOURCE.items()): return name, True, "kept"
+    for s in (".json", ".txt"): base.with_suffix(s).unlink(missing_ok=True)
+    gds, t = base.with_suffix(".gds"), time.time()
+    places, shapes = CHIP.cut(gds, window, ARGS.plant)
+    env = dict(os.environ, PDK_ROOT=str(ARGS.pdk), PDK="ihp-sg13g2", TOP_CELL=ARGS.top, CUT_GDS=str(gds), ERRORS=str(base.with_suffix(".txt")),
+               WINDOW=f"{window.left} {window.bottom} {window.right} {window.top}")
+    run = subprocess.run(["magic", "-dnull", "-noconsole", "-rcfile", str(TECH / "ihp-sg13g2.magicrc"), str(ARGS.out / "window.tcl")],
+                         env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace")
+    log = run.stdout + run.stderr; done = re.findall(r"^WINDOW DONE (\d+)$", log, re.M); why = ""
+    top = re.findall(r"^TOP (.*)$", log, re.M)
+    found = errors(base.with_suffix(".txt")) if done else []
+    ok = run.returncode == 0 and len(done) == 1 and int(done[0]) == len(found) and "STYLE drc(full)" in log and shapes > 0 and len(top) == 1 and top[0] != "0 0 0 0"
+    bad = [l for l in log.splitlines() if re.search(r"error (while )?reading|Error parsing|couldn't be read|not a GDS|Unknown layer|No such file", l, re.I)]
+    if bad: ok, why = False, bad[0]
+    missed = [k for k, rule, b in places if not any(re.search(rule, w) and x.touches(b.enlarged(0.13, 0.13)) for w, x in found)]
+    ok = bool(ok)
+    rec.write_text(json.dumps(dict(SOURCE, window=[window.left, window.bottom, window.right, window.top], ran=ok, shapes=shapes, errors=len(found),
+                   seconds=round(time.time() - t), planted=[p[0] for p in places], missed=missed)))
+    if ok and not missed: gds.unlink()
+    else: base.with_suffix(".log").write_text(log)
+    return name, ok and not missed, f"{len(found)} errors, {round(time.time() - t)} s{', planted ' + str(len(places)) + ' found ' + str(len(places) - len(missed)) if places else ''}{', MISSED ' + str(missed) if missed else ''} {why}"
 
-    def spots(box, number):
-        found = 0
-        for step in range(4000):
-            x = box.left + (step * 7919) % max(1, box.width() - 100)
-            y = box.bottom + (step * 104729) % max(1, box.height() - 700)
-            shape = kdb.Region(kdb.Box(x, y, x + 50, y + 600))
-            if (shape & used).is_empty() and inner.contains(kdb.Point(x, y + 600)):
-                yield x, y
-                found += 1
-                if found == number:
-                    return
-
-    for x, y in spots(inner, 5):
-        bar(top, kdb.ICplxTrans(), x, y)
-    # Cells placed once in the cut, largest first, and one level further down.
-    placed = []
-    for instance in top.each_touching_inst(inner):
-        placed.append((instance.cell, instance.cplx_trans))
-        if instance.cell.bbox().area() > 1e10 and not instance.is_regular_array():
-            for below in instance.cell.each_inst():
-                if not below.is_regular_array():
-                    placed.append(
-                        (below.cell, instance.cplx_trans * below.cplx_trans)
-                    )
-    uses = defaultdict(int)
-    for cell, _ in placed:
-        uses[cell.cell_index()] += 1
-    placed.sort(key=lambda item: -item[0].bbox().area())
-    done = 0
-    for cell, trans in placed:
-        box = cell.bbox().transformed(trans) & inner
-        if uses[cell.cell_index()] > 1 or "fill" in cell.name or box.empty():
-            continue
-        for x, y in spots(box, 3):
-            bar(cell, trans, x, y)
-        done += 1
-        if done == 6:
-            break
-    return [[p.left, p.bottom, p.right, p.top] for p in places]
-
-
-def cut(layout, window: kdb.DBox, path: str, planted: bool, flat: bool, answer):
-    """In a process of its own, because it takes the layout apart."""
-    top = layout.top_cell()
-    box = window.enlarged(AROUND, AROUND).to_itype(layout.dbu)
-    for instance in [i for i in top.each_inst() if not i.bbox().touches(box)]:
-        instance.delete()
-    for instance in list(top.each_inst()):
-        if instance.cell.name.endswith("_fill_pattern"):
-            prune(instance.cell, box.transformed(instance.trans.inverted()), 1)
-    called = {top.cell_index(), *top.called_cells()}
-    layout.delete_cells(
-        [c.cell_index() for c in layout.each_cell() if c.cell_index() not in called]
-    )
-    answer.put(plant(layout, window) if planted else [])
-    answer.close()
-    if flat:
-        top.flatten(-1, True)
-        prune(top, box, 0)
-    layout.write(path)
-
-
-def numbers(box: kdb.DBox) -> str:
-    return f"{box.left:.3f} {box.bottom:.3f} {box.right:.3f} {box.top:.3f}"
-
-
-def available_mb() -> int:
-    text = Path("/proc/meminfo").read_text()
-    return int(re.search(r"MemAvailable: +(\d+)", text)[1]) // 1024
-
-
-def errors_of(path: Path) -> list[tuple[str, kdb.DBox]]:
-    rows = [line.rsplit("\t", 1) for line in path.read_text().splitlines()]
-    return [(why, kdb.DBox(*map(float, box.split()))) for why, box in rows]
-
-
-def run(grid: dict, layout: kdb.Layout, args, source: dict) -> int:
-    fork, cutting = get_context("fork"), Lock()
-    args.out.mkdir(parents=True, exist_ok=True)
-    script = args.out / "window.tcl"
-    script.write_text(SCRIPT)
-    die = layout.top_cell().dbbox()
-
-    def one(name: str) -> bool:
-        window = grid[name]
-        base = args.out / (f"plant_{name}" if args.plant else name)
-        record, errors = base.with_suffix(".json"), base.with_suffix(".txt")
-        if not args.plant and record.exists():
-            old = json.loads(record.read_text())
-            if old.get("ok") and all(old.get(k) == v for k, v in source.items()):
-                return True
-        for file in (record, errors):
-            file.unlink(missing_ok=True)
-        gds = base.with_suffix(".gds")
-        with cutting:
-            while available_mb() < args.room:
-                time.sleep(2)
-            answer = fork.SimpleQueue()
-            worker = fork.Process(
-                target=cut, args=(layout, window, str(gds), args.plant, args.flat, answer)
-            )
-            worker.start()
-            planted = answer.get()
-            worker.join()
-        environment = os.environ | {
-            "PDK_ROOT": str(args.pdk.parent), "PDK": args.pdk.name, "MAGTYPE": "mag",
-            "CUT_GDS": str(gds), "TOP_CELL": TOP, "ERRORS": str(errors),
-            "COVER": numbers(die.enlarged(40, 40)), "WINDOW": numbers(window),
-        }  # fmt: skip
-        rc = args.pdk / f"libs.tech/magic/{args.pdk.name}.magicrc"
-        command = ["magic", "-dnull", "-noconsole", "-rcfile", str(rc), str(script)]
-        start, log = time.monotonic(), base.with_suffix(".log")
-        with log.open("w") as out:
-            process = subprocess.Popen(
-                command, stdin=subprocess.DEVNULL, stdout=out, stderr=out, env=environment
-            )
-            _, status, usage = os.wait4(process.pid, 0)
-            code = process.returncode = os.waitstatus_to_exitcode(status)
-        text = log.read_text(errors="replace")
-        done = re.search(r"^WINDOW DONE (\d+)$", text, re.M)
-        found = errors_of(errors) if done and errors.exists() else []
-        ok = code == 0 and worker.exitcode == 0 and bool(done)
-        ok = ok and int(done[1]) == len(found) and "drc(full)" in text
-        note = f"{len(found)} errors"
-        if args.plant:
-            hit = [
-                bar for bar in planted
-                if any("M1.a" in why and box.touches(kdb.DBox(*bar)) for why, box in found)
-            ]  # fmt: skip
-            ok = ok and len(hit) == len(planted) > 5
-            note = f"{len(hit)} of {len(planted)} planted errors found"
-        gds.unlink(missing_ok=True)
-        result = {
-            "window": name, "box": numbers(window), "ok": ok, "exit": code,
-            "planted": args.plant, "errors": len(found),
-            "seconds": round(time.monotonic() - start),
-            "cpu_seconds": round(usage.ru_utime + usage.ru_stime),
-            "peak_mb": usage.ru_maxrss // 1024,
-        }  # fmt: skip
-        record.write_text(json.dumps({**source, **result}) + "\n")
-        print(
-            f"{'ok  ' if ok else 'FAIL'}  {name:<7} {result['seconds']:6} s"
-            f" {result['cpu_seconds']:6} cpu s {result['peak_mb']:6} MB  {note}",
-            flush=True,
-        )
-        return ok
-
-    names = args.windows or list(grid)
-    if args.part:
-        part, parts = map(int, args.part.split("/"))
-        # Neighbours take about equally long, so deal them out in turn.
-        names = names[part - 1 :: parts]
-    with ThreadPoolExecutor(args.jobs) as pool:
-        results = list(pool.map(one, names))
-    print(f"{sum(results)} of {len(names)} windows finished")
-    return not all(results)
-
-
-def merge(grid: dict, args, source: dict) -> int:
-    problems, found, seconds = [], defaultdict(kdb.Region), 0
-    for name, window in grid.items():
-        base = args.out / name
-        try:
-            record = json.loads(base.with_suffix(".json").read_text())
-            errors = errors_of(base.with_suffix(".txt"))
-            log = base.with_suffix(".log").read_text(errors="replace")
-        except (OSError, ValueError) as error:
-            problems.append(f"{name}: {error}")
-            continue
-        for key, value in source.items():
-            if record.get(key) != value:
-                problems.append(f"{name}: other {key}: {record.get(key)}")
-        if record.get("planted") is not False or record.get("ok") is not True:
-            problems.append(f"{name}: did not finish, or is a test")
-        if record.get("box") != numbers(window):
-            problems.append(f"{name}: other box")
-        done = re.findall(r"^WINDOW DONE (\d+)$", log, re.M)
-        if done != [str(len(errors))] or record.get("errors") != len(errors):
-            problems.append(f"{name}: log, record and errors disagree")
-        seconds += record.get("cpu_seconds", 0)
-        for why, box in errors:
-            found[why].insert(box.to_itype(0.0001))
-    violations = {
-        why: [str(p.bbox().to_dtype(0.0001)) for p in region.merged().each()]
-        for why, region in found.items()
-    }
-    total = sum(map(len, violations.values()))
-    result = {
-        **source, "windows": len(grid), "errors": total, "violations": violations,
-        "problems": problems, "cpu_seconds": seconds,
-    }  # fmt: skip
-    (args.out / "merged.json").write_text(json.dumps(result, indent=1) + "\n")
-    for why, boxes in violations.items():
-        print(f"{len(boxes):6}  {why}  {boxes[0]}")
-    for problem in problems:
-        print("INCOMPLETE:", problem)
-    print(f"{len(grid)} windows, {total} violations")
-    print("MAGIC DRC", "FAILED" if problems or total else "PASSED")
-    return bool(problems or total)
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
-    parser.add_argument("action", choices=["run", "merge", "list"])
-    parser.add_argument("gds", type=Path)
-    parser.add_argument("sha256")
-    parser.add_argument("out", type=Path)
-    parser.add_argument("--pdk", type=Path, required=True, help=".../ihp-sg13g2")
-    parser.add_argument("--size", type=float, default=200, help="window in um")
-    parser.add_argument("--part", help="I/N: only the I-th of N shares")
-    parser.add_argument("--windows", nargs="+", help="only these, as X_Y")
-    parser.add_argument("--jobs", type=int, default=4, help="windows at once")
-    parser.add_argument("--room", type=int, default=2500, help="MB free to start one")
-    parser.add_argument("--plant", action="store_true")
-    parser.add_argument("--flat", action="store_true", help="remove the hierarchy first")
-    args = parser.parse_args()
-    args.gds, args.out, args.pdk = (
-        path.resolve() for path in (args.gds, args.out, args.pdk)
-    )
-    if (found := sha256(args.gds)) != args.sha256:
-        sys.exit(f"FAIL: {args.gds} has SHA-256 {found}")
-    layout = kdb.Layout()
-    layout.read(str(args.gds))
-    if layout.top_cell().name != TOP:
-        sys.exit(f"FAIL: the top cell is not {TOP}")
-    grid = windows(layout.top_cell().dbbox(), args.size)
-    if args.action == "list":
-        for name, box in grid.items():
-            print(name, numbers(box))
-        return 0
-    if unknown := set(args.windows or ()) - set(grid):
-        sys.exit(f"FAIL: no such window: {sorted(unknown)}")
-    rules = hashlib.sha256()
-    for file in sorted((args.pdk / "libs.tech/magic").glob("ihp-sg13g2*")):
-        rules.update(f"{file.name} {sha256(file)}\n".encode())
-    version = subprocess.run(
-        ["magic", "--version"], capture_output=True, text=True, check=True
-    ).stdout.strip()
-    source = {
-        "gds": found, "rule_files": rules.hexdigest(), "magic": version,
-        "script": hashlib.sha256(SCRIPT.encode()).hexdigest(), "size": args.size,
-    }  # fmt: skip
-    if args.action == "run":
-        return run(grid, layout, args, source)
-    return merge(grid, args, source)
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+p = argparse.ArgumentParser(); p.add_argument("mode", choices=["run", "merge"]); p.add_argument("gds", type=Path); p.add_argument("out", type=Path)
+p.add_argument("--pdk", type=Path, required=True); p.add_argument("--part", default="1/1"); p.add_argument("--jobs", type=int, default=os.cpu_count())
+p.add_argument("--plant", action="store_true"); p.add_argument("--only", nargs="*"); p.add_argument("--top", default="chip"); p.add_argument("--json", type=Path)
+ARGS = p.parse_args(); TECH = ARGS.pdk / "ihp-sg13g2/libs.tech/magic"; ARGS.out.mkdir(parents=True, exist_ok=True); ARGS.out = ARGS.out.resolve()
+tech = hashlib.sha256("".join(sha(f) for f in sorted(TECH.iterdir()) if f.is_file()).encode()).hexdigest()
+SOURCE = dict(top=ARGS.top, gds=sha(ARGS.gds), script=sha(__file__), tech=tech, magic=subprocess.run(["magic", "--version"], capture_output=True, text=True).stdout.strip())
+if ARGS.mode == "run":
+    (ARGS.out / "window.tcl").write_text(SCRIPT); CHIP = Chip(ARGS.gds, ARGS.top); GRID = grid(CHIP.top.dbbox())
+    i, n = map(int, ARGS.part.split("/")); names = ARGS.only or sorted(GRID, key=lambda k: hashlib.md5(k.encode()).hexdigest())[i-1::n]
+    print(len(names), "of", len(GRID), "windows", len(CHIP.srams), "SRAMs", SOURCE, flush=True); bad = 0
+    with Pool(ARGS.jobs) as pool:
+        for k, (name, ok, text) in enumerate(pool.imap_unordered(one, names), 1):
+            bad += not ok; print(f"{k}/{len(names)} {name} {'ran' if ok else 'FAILED'} {text}", flush=True)
+    sys.exit(f"{bad} windows failed" if bad else 0)
+ly = kdb.Layout(); ly.read(str(ARGS.gds)); assert ly.top_cell().name == ARGS.top
+GRID = grid(ly.top_cell().dbbox()); bad, all_, tests, kinds = [], set(), {}, {}
+for name, w in GRID.items():
+    box = [w.left, w.bottom, w.right, w.top]
+    try:
+        r = json.loads((ARGS.out / f"{name}.json").read_text()); found = errors(ARGS.out / f"{name}.txt")
+        same = all(r[k] == v for k, v in SOURCE.items()) and r["window"] == box and not r["planted"]
+        if not (r["ran"] and same and r["errors"] == len(found)): bad.append(name)
+        all_ |= {(why, b.left, b.bottom, b.right, b.top) for why, b in found}
+    except (OSError, ValueError, KeyError): bad.append(name)
+    test = ARGS.out / f"plant_{name}.json"
+    if test.exists():
+        r = json.loads(test.read_text())
+        if r["ran"] and r["planted"] and all(r[k] == v for k, v in SOURCE.items()) and r["window"] == box:
+            tests[name] = {"planted": r["planted"], "missed": r["missed"]}
+            for x in r["planted"]: kinds[x] = kinds.get(x, 0) + 1
+missed = {n: t["missed"] for n, t in tests.items() if t["missed"]}
+record = dict(SOURCE, windows=len(GRID), invalid=bad, complete=not bad, errors=[{"rule": e[0], "box": e[1:]} for e in sorted(all_)],
+              planted_windows=sorted(tests), planted=kinds, planted_missed=missed)
+if ARGS.json: ARGS.json.write_text(json.dumps(record, indent=1) + "\n")
+print(len(GRID), "windows,", len(bad), "missing or not valid", bad[:10]); print(len(all_), "errors"); [print(*e) for e in sorted(all_)[:20]]
+print(len(tests), "planted windows", kinds, "missed", missed)
+sys.exit(bool(bad or all_ or missed or not tests))

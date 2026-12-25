@@ -1,0 +1,40 @@
+{
+ "top": "chip",
+ "gds": "4d57e904b1880fe32abb1a88a60540484e0e10b07b8252692a3f5e31c796c72b",
+ "script": "b86ff33025f20d8e612b8b4ee280035d34d0855cfc57ff37a04f4dee8681d60e",
+ "tech": "67b2e68247a19de76e98588e73403c3754f176ca16ae0534a3060d5b47ab142d",
+ "magic": "8.3.706",
+ "windows": 493,
+ "invalid": [],
+ "complete": true,
+ "errors": [],
+ "planted_windows": [
+  "0_0",
+  "0_9",
+  "10_6",
+  "14_1",
+  "14_11",
+  "14_8",
+  "20_8",
+  "24_15",
+  "28_7",
+  "3_12",
+  "4_14",
+  "5_10"
+ ],
+ "planted": {
+  "Metal1 width": 12,
+  "Metal3 width": 12,
+  "Metal5 width": 12,
+  "GatPoly width": 10,
+  "Activ width": 10,
+  "NWell width": 10,
+  "Metal2 spacing": 12,
+  "Metal4 spacing": 12,
+  "Via2 enclosure": 11,
+  "SRAM Metal2 spacing": 3,
+  "SRAM Metal3 spacing": 5,
+  "SRAM Metal4 spacing": 3
+ },
+ "planted_missed": {}
+}

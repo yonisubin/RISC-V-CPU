@@ -4,10 +4,12 @@
 A metric that is missing counts as a failure: LibreLane can skip a check with
 only a warning, and a check that did not run must not look like a pass.
 
-  check_signoff.py [--reduced-magic-drc] RUN_DIR
+  check_signoff.py [--reduced-magic-drc | --magic-drc-windows] RUN_DIR
 
 The option accepts Magic's DRC with the SRAMs as outlines while the full one has
-not finished. A full one that did finish always decides. See asic/README.md.
+not finished. A full one that did finish always decides. The second option asks for
+the merged record of chip/magic_drc_windows.py in RUN_DIR/final/magic_windows.json,
+which may stand for a Magic DRC step that did not run. See asic/README.md.
 """
 
 import hashlib
@@ -26,6 +28,16 @@ CHIP_MUST_BE_ZERO = {
 }
 
 # LibreLane does not notice when Magic is killed; see magic_done.py.
+# Errors that the windows script must have planted, and Magic found.
+PLANTED = [
+    *(f"Metal{n} width" for n in (1, 3, 5)),
+    *(f"Metal{n} spacing" for n in (2, 4)),
+    "GatPoly width",
+    "Activ width",
+    "NWell width",
+    "Via2 enclosure",
+]
+PLANTED_AT_SRAMS = [f"SRAM Metal{n} spacing" for n in (2, 3, 4)]
 MAGIC_STEPS = {
     "Magic DRC": "magic-drc",
     "Illegal overlaps": "magic-spiceextraction",
@@ -339,7 +351,32 @@ def reduced_magic_drc(run_dir: Path) -> tuple[object, bool]:
         return None, False
 
 
-def main(run_dir: str, reduced_magic: bool = False) -> int:
+def magic_drc_windows(run_dir: Path) -> tuple[object, bool]:
+    """Magic's DRC in flat windows on the final GDS: the merged record."""
+    script = Path(__file__).resolve().parent / "chip" / "magic_drc_windows.py"
+    try:
+        record = json.loads((run_dir / "final" / "magic_windows.json").read_text())
+        (gds,) = (run_dir / "final" / "gds").glob("*.gds")
+        digests = {}
+        for key, path in (("gds", gds), ("script", script)):
+            with path.open("rb") as file:
+                digests[key] = hashlib.file_digest(file, "sha256").hexdigest()
+        for key, value in digests.items():
+            if record[key] != value:
+                return f"other {key}", False
+        if not record["complete"] or record["invalid"] or record["windows"] < 1:
+            return "windows are missing", False
+        needed = PLANTED + (PLANTED_AT_SRAMS if is_chip(run_dir) else [])
+        absent = [kind for kind in needed if not record["planted"].get(kind)]
+        if absent or record["planted_missed"] or not record["planted_windows"]:
+            return "not proven with planted errors", False
+        errors = len(record["errors"])
+        return errors, errors == 0
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None, False
+
+
+def main(run_dir: str, reduced_magic=False, windows=False) -> int:
     path = Path(run_dir) / "final" / "metrics.json"
     if not path.is_file():
         print(f"FAIL: {path} not found; the flow did not finish")
@@ -369,6 +406,11 @@ def main(run_dir: str, reduced_magic: bool = False) -> int:
                 print(f"      {problem}")
             if problems:
                 report(name, f"{value}, but Magic did not finish", False)
+                continue
+        if name == "Magic DRC" and windows:
+            count, fine = magic_drc_windows(Path(run_dir))
+            report("Magic DRC in flat windows", count, fine)
+            if value is None:
                 continue
         if name == "Magic DRC" and value is None and reduced_magic:
             value, ok = reduced_magic_drc(Path(run_dir))
@@ -428,15 +470,22 @@ def main(run_dir: str, reduced_magic: bool = False) -> int:
     passed = "PASSED, with the exceptions above" if exceptions else "PASSED"
     if reduced:
         passed += ". Magic DRC: reduced, SRAM interiors not checked"
+    if windows:
+        passed += ". Magic DRC: in flat windows"
+        if is_chip(Path(run_dir)):
+            passed += (
+                "; in the SRAMs it saw only the Metal1 to Metal4 shapes within 15 um "
+                "of the edge"
+            )
     print("SIGN-OFF", "FAILED" if failed else passed)
     return failed
 
 
 if __name__ == "__main__":
     arguments = sys.argv[1:]
-    option = "--reduced-magic-drc" in arguments
-    if option:
-        arguments.remove("--reduced-magic-drc")
-    if len(arguments) != 1 or arguments[0].startswith("-"):
-        sys.exit(f"usage: {sys.argv[0]} [--reduced-magic-drc] RUN_DIR")
-    sys.exit(main(arguments[0], option))
+    options = ["--reduced-magic-drc", "--magic-drc-windows"]
+    chosen = [option in arguments for option in options]
+    arguments = [value for value in arguments if value not in options]
+    if len(arguments) != 1 or arguments[0].startswith("-") or all(chosen):
+        sys.exit(f"usage: {sys.argv[0]} [{' | '.join(options)}] RUN_DIR")
+    sys.exit(main(arguments[0], *chosen))

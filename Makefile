@@ -129,7 +129,7 @@ PDK_V    := $(PDK_REF)/sg13g2_io/verilog/sg13g2_io.v \
             $(addprefix $(PDK_REF)/sg13g2_sram/verilog/RM_IHPSG13_1P_,2048x32_c2_bm_bist.v core_behavioral_bm_bist.v)
 chip-rtl:
 	verilator --lint-only -Wall --no-timing -DFUNCTIONAL --top-module chip asic/chip/lint.vlt $(CHIP_RTL) $(PDK_V)
-	python3 -m pytest -q asic/tests/test_sram_macro.py
+	python3 -m pytest -q asic/tests
 
 # First pass of the chip's layout, up to routing. The finished chip needs the
 # steps after it in asic/README.md.

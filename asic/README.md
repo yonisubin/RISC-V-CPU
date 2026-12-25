@@ -123,12 +123,25 @@ halfway. `magic_done.py` therefore accepts a Magic DRC or extraction only if Mag
 wrote its last message, and if its log, its report and the metric give the same
 number. All scripts here that use such a result apply it.
 
-### Magic DRC in windows (unproven)
+### Magic DRC in flat windows
 
-`chip/magic_drc_windows.py` is a start at running the full Magic DRC in overlapping
-windows on several machines. It is unproven: no window has finished with it, it has
-no known run time, and `check_signoff.py` does not accept its result. Before use,
-its `--plant` test must find every planted error, over an SRAM too.
+LibreLane's Magic step does not prove that there are no errors. On a layout with cells,
+Magic skips errors inside a cell depending on where the cell lies: IHP's output pad alone
+gives 116 at the origin and 0 at its place in the chip. Flattened, it gives 0 at both, so
+those 116 come only from how its shapes are divided between cells.
+
+`chip/magic_drc_windows.py` therefore cuts the final layout, with fill and seal ring, into
+overlapping windows, flattens each one and runs Magic's `drc(full)` on it. The windows can
+run on several machines. `--plant` puts errors of several rules into cells in cells, turned
+and mirrored, and Magic must report all of them. Give `merge --json` the folder with all
+windows and planted tests, and store the record as `RUN/final/magic_windows.json`.
+
+With `--magic-drc-windows`, `check_signoff.py` asks for that record. It must belong to the
+final GDS and to this script, with no window missing, no planted error missed and no error
+found. In the SRAMs, Magic sees only the Metal1 to Metal4 shapes that come within 15 um of
+the edge. It does not check anything else in them, or the distance to it: vias, wells and
+all layers below Metal1 included. KLayout's decks run on the complete layout.
+The record of the final chip is in [docs/signoff/chip](../docs/signoff/chip/magic_windows.json).
 
 ## KLayout's rule decks
 
