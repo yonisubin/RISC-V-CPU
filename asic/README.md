@@ -155,11 +155,12 @@ TM2.bR, Pad.aR, Pad.bR and Pad.kR.
 ### Accepted: Pad.d1R
 
 This rule recommends 11.2 um between the opening of a pad and active area. The chip
-has 8.1 um, in 72 places: each of the 36 openings to the IO cell and to the filler
-cell `sg13g2_Filler200` next to it. The bondpad comes from IHP's LibreLane template
-and stands directly against IHP's IO ring. No cell breaks the rule by itself.
-`check_signoff.py` accepts exactly these 72, each between a `bondpad_70x70_novias`
-and one of these cells. Ask IHP about this distance before a tape-out.
+has less in 72 places: each of the 36 openings to the IO cell and to the filler cell
+`sg13g2_Filler200` next to it. It is 8.1 um in 36 of them and 10.9 um, on the
+diagonal, in the other 36. The bondpad comes from IHP's LibreLane template and stands
+directly against IHP's IO ring. No cell breaks the rule by itself. `check_signoff.py`
+accepts exactly these 72, each between a `bondpad_70x70_novias` and one of these
+cells. Ask IHP about this distance before a tape-out.
 
 ## Trimmed power straps
 
