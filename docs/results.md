@@ -182,9 +182,12 @@ The first step of the gate: the core without memories, 0.80 × 0.82 mm, 25,913 c
 | Setup | +2.284 | +5.916 | +6.610 |
 | Hold | +0.807 | +0.402 | +0.162 |
 
-- Magic DRC, run in full, KLayout DRC (main deck without its recommended rules), LVS,
-  antenna, slew, capacitance and fanout: 0 violations. LVS compares the wiring between
+- KLayout DRC (main deck without its recommended rules), LVS, antenna, slew, capacitance
+  and fanout: 0 violations. LVS compares the wiring between
   cells: 25,917 instances and 26,079 nets match.
+- LibreLane's Magic DRC step reported 0. Magic can miss errors inside cells depending on
+  where a cell lies, so this does not prove that there are none. A check that avoids this
+  is in progress.
 - This layout has no metal fill, so all of its checks saw it without fill. Fill is added on
   the whole chip only, and density and KLayout's antenna rules are checked there. The second
   KLayout deck was not run on the core.
