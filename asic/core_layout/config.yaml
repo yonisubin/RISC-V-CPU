@@ -28,3 +28,11 @@ SIGNOFF_SDC_FILE: dir::core.sdc
 FP_CORE_UTIL: 50
 PL_TARGET_DENSITY_PCT: 60
 IO_PIN_MIN_DISTANCE: 4
+# The cell library allows 8 gates on a net; the flow's own default is 10. The
+# distance puts a buffer level into the clock tree where one buffer drove 16.
+MAX_FANOUT_CONSTRAINT: 8
+CTS_DISTANCE_BETWEEN_BUFFERS: 300
+# As in chip/config.yaml, which has the reasons.
+SIGNAL_WIRE_RC_LAYERS: [Metal2, Metal3, Metal4, Metal5]
+CLOCK_WIRE_RC_LAYERS: [Metal2, Metal3, Metal4, Metal5]
+PL_RESIZER_HOLD_SLACK_MARGIN: 0.2
