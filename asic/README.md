@@ -24,9 +24,6 @@ and each script explains its arguments at its top. "From" and "to" are LibreLane
    `chip/config.yaml chip/eco_routed.yaml` (21 buffers), the second, on its result, with
    `chip/config.yaml chip/eco_routed2.yaml` (2 buffers). See
    [Buffers added after routing](#buffers-added-after-routing).
-   For version 1, each started from the state of `OpenROAD.RepairAntennasPostDRT`, one step
-   later than where `make chip-route` stops. Starting right after `DetailedRouting` has
-   not been tried.
 3. **Trim the power straps:** `chip/trim_straps.py`, with the `state_out.json` of
    `Odb.RemoveRoutingObstructions` from the last buffer run. See
    [Trimmed power straps](#trimmed-power-straps).
@@ -47,11 +44,30 @@ and each script explains its arguments at its top. "From" and "to" are LibreLane
    run `chip/pad_slew.tcl` on the folder with `openroad -exit`.
 7. **Decide:** `check_signoff.py --magic-drc-windows FOLDER`.
 
-The layout of version 1 came from several restarted runs with these scripts. Steps 1 to 7
-have not been done in one go.
+### Rebuilding version 1
 
-All three buffer lists fit only the netlist of version 1. After a change to the design,
-empty the list in `chip/config.yaml` and leave out step 2 at first. The timing report then
+The layout of version 1 came from several restarted runs, and these steps do not give exactly
+the same chip. Steps 1 and 2 were repeated from a clean copy of commit 41abca1, on four cores
+with at most 2 GB of memory: 19 minutes for step 1, then 14 and 4 minutes for the two
+runs of step 2, the last one up to `OpenROAD.STAPostPNR`. Steps 3 to 7 were not repeated.
+
+| | Version 1 | Rebuilt |
+| --- | --- | --- |
+| Standard cells | 38,617 | 38,608 |
+| Worst setup slack, slow / typical / fast | 1.559 / 8.187 / 11.762 ns | 1.520 / 8.156 / 11.757 ns |
+| Worst hold slack, slow / typical / fast | 0.739 / 0.378 / 0.174 ns | 0.755 / 0.386 / 0.180 ns |
+| Routing, antenna and capacitance violations | 0 | 0 |
+| Slew violations besides the two GPIO pads | 0 | 1 pin, at all three corners |
+
+The pin is `A_ADDR[7]` of `u_soc.u_mem.u_imem.gen_bank[7].u_ram`, with 0.613 ns against a limit of
+0.595 ns at the slow corner. `check_signoff.py` accepts no such violation, so a rebuilt chip needs
+another buffer there and all checks of its own. One difference is known: for version 1, both runs of
+step 2 started one step later, from the state of `OpenROAD.RepairAntennasPostDRT`. Whether that
+is the cause was not examined.
+
+### After a change to the design
+
+All three buffer lists fit only the netlist of version 1. After a change, empty the list in `chip/config.yaml` and leave out step 2 at first. The timing report then
 shows which wires need buffers, and the accepted exceptions have to be judged again.
 
 ## SRAM and standard-cell corners

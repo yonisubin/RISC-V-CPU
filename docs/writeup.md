@@ -376,8 +376,10 @@ The core alone is in `core_only.gds.xz`. Its unpacked checksum must be
    [asic/README.md](../asic/README.md#from-source-to-a-checked-chip): added buffers, trimmed
    power straps, metal fill, then every check. `asic/check_signoff.py` gives the verdict.
 
-There is no single command for the finished chip. The layout of version 1 came from several restarted
-runs. The buffers listed in `asic/chip/config.yaml`, `eco_routed.yaml` and `eco_routed2.yaml`
+There is no single command for the finished chip. The first two steps take under 40 minutes on
+four cores. Repeated on unchanged source, they gave a very similar chip but not the same one, and it
+needs one more buffer ([details](../asic/README.md#rebuilding-version-1)). The exact layout of
+version 1 therefore exists only as stored files. The buffers listed in `asic/chip/config.yaml`, `eco_routed.yaml` and `eco_routed2.yaml`
 are for this exact netlist. After a change to the design, the timing
 report has to show again which wires need one, and the accepted exceptions have to be looked at again.
 
