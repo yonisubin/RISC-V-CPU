@@ -14,27 +14,44 @@ run is a trial and never counts as sign-off.
 ## From source to a checked chip
 
 There is no single command. These are the steps in order; paths are relative to `asic/`,
-and each script explains its arguments at its top.
+and each script explains its arguments at its top. "From" and "to" are LibreLane's
+`--from` and `--to`, and each run gets the state of the one before with
+`--with-initial-state`.
 
-1. **Place and route:** `make chip-route`. It stops after `OpenROAD.DetailedRouting`.
-2. **Repair long wires:** the flow again with `chip/config.yaml chip/eco_routed.yaml`, from
-   `Odb.InsertECOBuffers`, with the routed state as initial state; then once more with
-   `chip/eco_routed2.yaml` in its place. Both lists fit only the netlist of version 1. See
+1. **Place and route:** `make chip-route`. It adds a first set of 19 buffers, listed in
+   `chip/config.yaml`, and stops after `OpenROAD.DetailedRouting`.
+2. **Repair long wires:** two more runs from `Odb.InsertECOBuffers`, the first with
+   `chip/config.yaml chip/eco_routed.yaml` (21 buffers), the second, on its result, with
+   `chip/config.yaml chip/eco_routed2.yaml` (2 buffers). See
    [Buffers added after routing](#buffers-added-after-routing).
-3. **Trim the power straps:** `chip/trim_straps.py`, between two pieces of the flow. See
+   For version 1, each started from the state of `OpenROAD.RepairAntennasPostDRT`, one step
+   later than where `make chip-route` stops. Starting right after `DetailedRouting` has
+   not been tried.
+3. **Trim the power straps:** `chip/trim_straps.py`, with the `state_out.json` of
+   `Odb.RemoveRoutingObstructions` from the last buffer run. See
    [Trimmed power straps](#trimmed-power-straps).
-4. **Finish the layout:** the rest of the flow adds filler cells, the seal ring and the metal fill,
-   extracts the wires, and runs timing, LVS, density and antenna checks.
-5. **Check the finished GDS,** in any order or side by side:
-   `chip/klayout_drc.py` and `chip/klayout_maximal.py` (KLayout's two decks),
-   `chip/magic_drc_windows.py` (Magic), `chip/check_fill.py`, `chip/fill_on_metal.py`,
-   `chip/check_supplies.py`, `chip/strap_spacing.py` and `chip/pad_ring.py`.
+4. **Finish the layout,** in this order:
+   1. From `OpenROAD.CheckAntennas-1` to `KLayout.StreamOut`, with the trimmed state: wire,
+      pin and antenna checks, filler cells, wire extraction, timing, IR drop and the GDS.
+   2. From that state, `KLayout.SealRing` to `Magic.Filler`: seal ring and metal fill.
+   3. `KLayout.Density` and `KLayout.Antenna` on the filled GDS; `KLayout.XOR`,
+      `Magic.SpiceExtraction` and `Netgen.LVS` on the state before the fill.
+5. **Check the GDS,** in any order or side by side:
+   - filled: `chip/klayout_drc.py` and `chip/klayout_maximal.py` (KLayout's two decks),
+     `chip/magic_drc_windows.py` (Magic), `chip/fill_on_metal.py`, and `chip/check_fill.py`,
+     which also needs the unfilled GDS;
+   - with the DEF as well: `chip/check_supplies.py` and `chip/strap_spacing.py`;
+   - before the fill: `chip/pad_ring.py`.
 6. **Join the results:** `chip/combine_signoff.py` puts them into one folder and refuses any that
    belong to another layout. Add Magic's merged record as `final/magic_windows.json`, and
-   run `chip/pad_slew.tcl` on the folder.
+   run `chip/pad_slew.tcl` on the folder with `openroad -exit`.
 7. **Decide:** `check_signoff.py --magic-drc-windows FOLDER`.
 
-After a change to the design, start with step 1 and step 3 onwards. The timing report then
+The layout of version 1 came from several restarted runs with these scripts. Steps 1 to 7
+have not been done in one go.
+
+All three buffer lists fit only the netlist of version 1. After a change to the design,
+empty the list in `chip/config.yaml` and leave out step 2 at first. The timing report then
 shows which wires need buffers, and the accepted exceptions have to be judged again.
 
 ## SRAM and standard-cell corners

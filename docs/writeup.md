@@ -376,8 +376,9 @@ The core alone is in `core_only.gds.xz`. Its unpacked checksum must be
    [asic/README.md](../asic/README.md#from-source-to-a-checked-chip): added buffers, trimmed
    power straps, metal fill, then every check. `asic/check_signoff.py` gives the verdict.
 
-There is no single command for the finished chip. The buffers in `asic/chip/eco_routed.yaml` and
-`eco_routed2.yaml` are for this exact netlist. After a change to the design, the timing
+There is no single command for the finished chip. The layout of version 1 came from several restarted
+runs. The buffers listed in `asic/chip/config.yaml`, `eco_routed.yaml` and `eco_routed2.yaml`
+are for this exact netlist. After a change to the design, the timing
 report has to show again which wires need one, and the accepted exceptions have to be looked at again.
 
 `make gds-smoke` runs the whole flow on a small counter in a few minutes. It is the
