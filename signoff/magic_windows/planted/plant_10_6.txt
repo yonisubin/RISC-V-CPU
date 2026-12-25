@@ -1,0 +1,41 @@
+Metal2 spacing < 42 (M2.b)	1495.180 970.270 1495.440 970.380
+Metal2 spacing < 42 (M2.b)	1495.180 970.480 1495.650 970.590
+Metal2 spacing < 42 (M2.b)	1495.440 970.480 1495.650 970.590
+Metal2 spacing < 42 (M2.b)	1588.185 988.550 1588.985 988.660
+Metal2 spacing < 42 (M2.b)	1588.185 988.760 1588.985 988.870
+Metal2 spacing < 42 (M2.b)	1505.790 901.455 1506.000 901.660
+Metal2 spacing < 42 (M2.b)	1505.790 901.455 1506.005 901.660
+Metal2 spacing < 42 (M2.b)	1506.000 901.665 1506.005 901.865
+Metal4 spacing < 42 (M4.b)	1539.745 931.290 1540.545 931.400
+Metal4 spacing < 42 (M4.b)	1539.745 931.500 1540.545 931.610
+Metal4 spacing < 42 (M4.b)	1603.170 971.305 1605.380 971.415
+Metal4 spacing < 42 (M4.b)	1605.170 971.305 1605.380 971.415
+Metal4 spacing < 42 (M4.b)	1603.170 971.515 1605.170 971.625
+Poly minimum area < 0.09um^2 (Gat.e)	1623.175 874.530 1624.075 874.590
+Metal3 width < 40 (M3.a)	1495.480 913.695 1496.080 913.795
+Metal3 minimum area < 5760 (M3.d)	1495.480 913.595 1496.080 913.695
+Metal1 width < 32 (M1.a)	1578.105 894.625 1578.215 895.215
+Metal1 width < 32 (M1.a)	1578.105 895.215 1578.215 895.225
+Metal1 minimum area < 3600 (M1.d)	1578.055 894.625 1578.105 895.225
+Metal2 width < 40 (M2.a)	1505.995 901.665 1506.000 901.865
+Metal2 width < 40 (M2.a)	1506.200 901.665 1506.205 901.865
+Metal2 width < 40 (M2.a)	1506.195 901.660 1506.205 901.665
+Metal4 > 0.39um with runlength > 1.0um spacing to unrelated m4 < 48 (M4.e)	1603.170 971.515 1605.170 971.655
+N-well width < 124 (NW.a)	1549.530 883.915 1549.850 885.915
+Metal5 width < 40 (M5.a)	1611.990 965.655 1612.590 965.755
+Metal5 minimum area < 5760 (M5.d)	1611.990 965.555 1612.590 965.655
+Metal3 spacing < 42 (M3.b)	1507.760 921.495 1508.050 921.605
+Metal3 spacing < 42 (M3.b)	1507.760 921.705 1508.260 921.815
+Metal3 spacing < 42 (M3.b)	1508.050 921.705 1508.260 921.815
+Diffusion minimum area < 0.122um^2 (Act.d)	1571.095 871.655 1571.155 872.555
+N-diff distance to P-tap must be < 20.0um (LU.b)	1571.095 871.655 1571.155 872.555
+poly width < 26 (Gat.a)	1623.175 874.590 1624.075 874.660
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	1505.955 901.820 1506.000 901.865
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	1506.200 901.820 1506.245 901.865
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	1506.000 901.865 1506.045 901.910
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	1506.000 901.660 1506.005 901.665
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	1505.955 901.665 1506.000 901.710
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	1506.200 901.665 1506.245 901.710
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	1506.155 901.865 1506.200 901.910
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	1506.195 901.620 1506.200 901.665
+Diffusion width < 30 (Act.a)	1571.155 871.655 1571.245 872.555

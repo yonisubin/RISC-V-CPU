@@ -1,0 +1,37 @@
+Metal2 spacing < 42 (M2.b)	4293.860 1095.430 4294.060 1095.435
+Metal2 spacing < 42 (M2.b)	4293.650 1095.220 4293.855 1095.435
+Metal2 spacing < 42 (M2.b)	4293.650 1095.220 4293.855 1095.430
+Metal2 spacing < 42 (M2.b)	4311.060 1025.625 4311.170 1026.425
+Metal2 spacing < 42 (M2.b)	4310.850 1025.625 4310.960 1026.425
+Metal4 spacing < 42 (M4.b)	4218.735 1126.350 4219.535 1126.460
+Metal4 spacing < 42 (M4.b)	4218.735 1126.560 4219.535 1126.670
+Poly minimum area < 0.09um^2 (Gat.e)	4275.790 1111.780 4276.690 1111.840
+Metal3 width < 40 (M3.a)	4235.580 1069.515 4236.180 1069.615
+Metal3 minimum area < 5760 (M3.d)	4235.580 1069.415 4236.180 1069.515
+Metal1 width < 32 (M1.a)	4316.230 1067.470 4316.830 1067.580
+Metal1 minimum area < 3600 (M1.d)	4316.230 1067.420 4316.830 1067.470
+Metal2 width < 40 (M2.a)	4293.655 1095.630 4293.860 1095.635
+Metal2 width < 40 (M2.a)	4293.655 1095.625 4293.860 1095.630
+Metal2 width < 40 (M2.a)	4293.860 1095.630 4294.060 1095.635
+N-well width < 124 (NW.a)	4181.075 1084.105 4181.395 1086.105
+Diff fill spacing to Poly < 220 (AFil.c)	4275.700 1112.600 4276.690 1112.940
+Diff fill spacing to Poly < 220 (AFil.c)	4276.690 1112.600 4277.790 1112.940
+Diff fill spacing to Poly < 220 (AFil.c)	4275.790 1111.780 4276.690 1111.840
+Metal5 width < 40 (M5.a)	4273.480 1132.505 4273.580 1133.105
+Metal5 minimum area < 5760 (M5.d)	4273.380 1132.505 4273.480 1133.105
+Diffusion minimum area < 0.122um^2 (Act.d)	4201.430 1089.445 4201.490 1090.345
+N-diff distance to P-tap must be < 20.0um (LU.b)	4201.430 1089.445 4201.490 1090.345
+poly width < 26 (Gat.a)	4275.790 1111.840 4276.690 1111.910
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	4293.815 1095.625 4293.860 1095.630
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	4294.060 1095.585 4294.105 1095.630
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	4293.860 1095.385 4293.905 1095.430
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	4293.860 1095.630 4293.905 1095.675
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	4293.855 1095.430 4293.860 1095.435
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	4294.060 1095.430 4294.105 1095.475
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	4294.015 1095.630 4294.060 1095.675
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	4294.015 1095.385 4294.060 1095.430
+Diffusion width < 30 (Act.a)	4201.490 1089.445 4201.580 1090.345
+Poly fill spacing to Poly and Diffusion < 220 (GFil.d)	4276.200 1112.400 4276.690 1112.940
+Poly fill spacing to Poly and Diffusion < 220 (GFil.d)	4276.690 1112.400 4277.600 1112.940
+Poly fill spacing to Poly and Diffusion < 220 (GFil.d)	4200.330 1090.800 4201.100 1091.445
+Poly fill spacing to Poly and Diffusion < 220 (GFil.d)	4275.790 1111.780 4276.690 1111.840

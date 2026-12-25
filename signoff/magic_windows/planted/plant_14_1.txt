@@ -1,0 +1,31 @@
+Metal2 spacing < 42 (M2.b)	2117.505 268.685 2117.615 269.485
+Metal2 spacing < 42 (M2.b)	2117.295 268.685 2117.405 269.485
+Metal2 spacing < 42 (M2.b)	2203.535 278.905 2203.740 279.115
+Metal2 spacing < 42 (M2.b)	2203.745 278.900 2203.945 278.905
+Metal2 spacing < 42 (M2.b)	2203.535 278.900 2203.740 279.115
+Metal4 spacing < 42 (M4.b)	2225.940 260.080 2226.050 260.880
+Metal4 spacing < 42 (M4.b)	2225.730 260.080 2225.840 260.880
+Poly minimum area < 0.09um^2 (Gat.e)	2127.825 281.690 2128.725 281.750
+Metal3 width < 40 (M3.a)	2233.025 201.910 2233.625 202.010
+Metal3 minimum area < 5760 (M3.d)	2233.025 201.810 2233.625 201.910
+Metal1 width < 32 (M1.a)	2189.970 280.730 2190.570 280.840
+Metal1 minimum area < 3600 (M1.d)	2189.970 280.680 2190.570 280.730
+Metal2 width < 40 (M2.a)	2203.740 278.905 2203.745 278.910
+Metal2 width < 40 (M2.a)	2203.740 278.900 2203.745 278.905
+Metal2 width < 40 (M2.a)	2203.745 278.905 2203.945 278.910
+N-well width < 124 (NW.a)	2122.745 204.200 2124.745 204.520
+Metal5 width < 40 (M5.a)	2209.465 173.420 2210.065 173.520
+Metal5 minimum area < 5760 (M5.d)	2209.465 173.320 2210.065 173.420
+Diffusion minimum area < 0.122um^2 (Act.d)	2222.700 281.930 2222.760 282.830
+poly width < 26 (Gat.a)	2127.825 281.750 2128.725 281.820
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	2203.740 278.900 2203.745 278.905
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	2203.945 278.860 2203.990 278.905
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	2203.745 278.660 2203.790 278.705
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	2203.745 278.905 2203.790 278.950
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	2203.700 278.705 2203.745 278.710
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	2203.945 278.705 2203.990 278.750
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	2203.900 278.905 2203.945 278.950
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	2203.900 278.660 2203.945 278.705
+Poly fill spacing to Poly and Diffusion < 220 (GFil.d)	2223.400 283.600 2223.860 283.930
+Diffusion width < 30 (Act.a)	2222.760 281.930 2222.850 282.520
+Diffusion width < 30 (Act.a)	2222.760 282.520 2222.850 282.830

@@ -1,0 +1,27 @@
+Poly fill spacing to Nwell < 220 (GFil.e)	3605.300 2150.000 3606.700 2150.270
+Poly fill spacing to Nwell < 220 (GFil.e)	3605.260 2149.170 3605.300 2149.470
+Poly fill spacing to Nwell < 220 (GFil.e)	3605.260 2149.170 3607.260 2149.470
+Poly fill spacing to Nwell < 220 (GFil.e)	3606.700 2149.170 3607.260 2149.470
+Metal2 spacing < 42 (M2.b)	3723.450 2240.265 3724.250 2240.375
+Metal2 spacing < 42 (M2.b)	3723.450 2240.475 3724.250 2240.585
+Metal4 spacing < 42 (M4.b)	3694.430 2155.025 3694.540 2155.825
+Metal4 spacing < 42 (M4.b)	3694.220 2155.025 3694.330 2155.825
+Poly minimum area < 0.09um^2 (Gat.e)	3607.480 2152.735 3608.380 2152.795
+Metal3 width < 40 (M3.a)	3621.025 2174.235 3621.625 2174.335
+Diff fill spacing to Nwell < 200 (AFil.d)	3605.260 2149.200 3607.260 2149.470
+Diff fill spacing to Nwell < 200 (AFil.d)	3607.200 2149.200 3607.260 2149.470
+Metal3 minimum area < 5760 (M3.d)	3621.025 2174.135 3621.625 2174.235
+Metal1 width < 32 (M1.a)	3593.315 2152.350 3593.915 2152.460
+Metal1 minimum area < 3600 (M1.d)	3593.315 2152.300 3593.915 2152.350
+N-well width < 124 (NW.a)	3605.260 2149.470 3607.260 2149.790
+Diff fill spacing to Poly < 220 (AFil.c)	3607.480 2152.735 3608.380 2152.795
+Diff fill spacing to Poly < 220 (AFil.c)	3607.480 2152.735 3608.300 2152.795
+Metal5 width < 40 (M5.a)	3585.255 2201.075 3585.355 2201.675
+Metal5 minimum area < 5760 (M5.d)	3585.155 2201.075 3585.255 2201.675
+Diffusion minimum area < 0.122um^2 (Act.d)	3584.790 2152.955 3585.690 2153.015
+poly width < 26 (Gat.a)	3607.480 2152.795 3608.380 2152.865
+Poly fill spacing to Poly and Diffusion < 220 (GFil.d)	3584.790 2152.955 3585.100 2153.015
+Poly fill spacing to Poly and Diffusion < 220 (GFil.d)	3585.100 2152.955 3585.690 2153.015
+Poly fill spacing to Poly and Diffusion < 220 (GFil.d)	3607.800 2152.735 3608.380 2152.795
+Poly fill spacing to Poly and Diffusion < 220 (GFil.d)	3607.480 2152.735 3607.800 2152.795
+Diffusion width < 30 (Act.a)	3584.790 2153.015 3585.690 2153.105

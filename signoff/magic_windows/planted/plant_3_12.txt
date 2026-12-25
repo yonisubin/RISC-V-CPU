@@ -1,0 +1,31 @@
+Metal2 spacing < 42 (M2.b)	579.810 1847.935 579.815 1848.135
+Metal2 spacing < 42 (M2.b)	579.600 1848.140 579.815 1848.345
+Metal2 spacing < 42 (M2.b)	579.600 1848.140 579.810 1848.345
+Metal2 spacing < 42 (M2.b)	579.530 1774.580 579.640 1775.380
+Metal2 spacing < 42 (M2.b)	579.320 1774.580 579.430 1775.380
+Metal4 spacing < 42 (M4.b)	516.060 1817.925 516.860 1818.035
+Metal4 spacing < 42 (M4.b)	516.060 1818.135 516.860 1818.245
+Poly minimum area < 0.09um^2 (Gat.e)	515.310 1794.050 515.370 1794.950
+Metal3 width < 40 (M3.a)	591.935 1784.715 592.535 1784.815
+Metal3 minimum area < 5760 (M3.d)	591.935 1784.615 592.535 1784.715
+Metal1 width < 32 (M1.a)	486.485 1764.400 487.085 1764.510
+Metal1 minimum area < 3600 (M1.d)	486.485 1764.350 487.085 1764.400
+Metal2 width < 40 (M2.a)	580.005 1848.135 580.015 1848.340
+N-well width < 124 (NW.a)	539.160 1837.640 539.480 1839.640
+Metal5 width < 40 (M5.a)	513.015 1832.735 513.115 1833.335
+Metal5 minimum area < 5760 (M5.d)	512.915 1832.735 513.015 1833.335
+Metal3 spacing < 42 (M3.b)	580.205 1814.485 580.315 1814.695
+Metal3 spacing < 42 (M3.b)	580.205 1814.285 580.315 1814.695
+Metal3 spacing < 42 (M3.b)	579.995 1814.285 580.105 1814.485
+Diffusion minimum area < 0.122um^2 (Act.d)	518.765 1775.730 518.825 1776.630
+N-diff distance to P-tap must be < 20.0um (LU.b)	518.765 1775.730 518.825 1776.630
+poly width < 26 (Gat.a)	515.370 1794.050 515.440 1794.950
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	579.765 1848.090 579.810 1848.135
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	580.010 1848.090 580.055 1848.135
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	579.810 1848.135 579.815 1848.140
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	579.810 1847.890 579.855 1847.935
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	579.765 1847.935 579.810 1847.980
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	580.010 1847.935 580.055 1847.980
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	580.005 1848.135 580.010 1848.180
+Metal2 overlap of via2 < 9 in one direction (V2.c1 - V2.c)	579.965 1847.890 580.010 1847.935
+Diffusion width < 30 (Act.a)	518.825 1775.730 518.915 1776.630
