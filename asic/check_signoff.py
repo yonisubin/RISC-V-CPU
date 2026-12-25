@@ -27,7 +27,6 @@ CHIP_MUST_BE_ZERO = {
     "KLayout antenna": "klayout__antenna_error__count",
 }
 
-# LibreLane does not notice when Magic is killed; see magic_done.py.
 # Errors that the windows script must have planted, and Magic found.
 PLANTED = [
     *(f"Metal{n} width" for n in (1, 3, 5)),
@@ -38,6 +37,7 @@ PLANTED = [
     "Via2 enclosure",
 ]
 PLANTED_AT_SRAMS = [f"SRAM Metal{n} spacing" for n in (2, 3, 4)]
+# LibreLane does not notice when Magic is killed; see magic_done.py.
 MAGIC_STEPS = {
     "Magic DRC": "magic-drc",
     "Illegal overlaps": "magic-spiceextraction",

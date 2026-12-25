@@ -1,11 +1,12 @@
 asic/core_layout at commit 82d181b, core_only.gds SHA-256 3aaf7fff7cd409cdc68b06cc15792e026f3923f94b809d0fbfd131cc557f79ff
-asic/check_signoff.py asic/core_layout/runs/core
+asic/check_signoff.py --magic-drc-windows asic/core_layout/runs/core, at commit 91e8ecb
 
 n/a   Density, KLayout antenna: checked on the whole chip, not on a block
 ok    Lint errors                      0
 ok    Inferred latches                 0
 ok    Synthesis check                  0
 ok    Routing DRC                      0
+ok    Magic DRC in flat windows        0
 ok    Magic DRC                        0
 ok    KLayout DRC                      0
 ok    Layout XOR                       0
@@ -24,4 +25,4 @@ ok    setup nom_slow_1p08V_125C        2.284 ns slack
 ok    hold nom_fast_1p32V_m40C         0.162 ns slack
 ok    hold nom_typ_1p20V_25C           0.402 ns slack
 ok    hold nom_slow_1p08V_125C         0.807 ns slack
-SIGN-OFF PASSED
+SIGN-OFF PASSED. Magic DRC: in flat windows

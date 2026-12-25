@@ -1,0 +1,31 @@
+{
+ "top": "core_only",
+ "gds": "3aaf7fff7cd409cdc68b06cc15792e026f3923f94b809d0fbfd131cc557f79ff",
+ "script": "b86ff33025f20d8e612b8b4ee280035d34d0855cfc57ff37a04f4dee8681d60e",
+ "tech": "67b2e68247a19de76e98588e73403c3754f176ca16ae0534a3060d5b47ab142d",
+ "magic": "8.3.706",
+ "windows": 36,
+ "invalid": [],
+ "complete": true,
+ "errors": [],
+ "planted_windows": [
+  "0_0",
+  "1_4",
+  "2_2",
+  "3_3",
+  "4_1",
+  "5_5"
+ ],
+ "planted": {
+  "Metal1 width": 6,
+  "Metal3 width": 6,
+  "Metal5 width": 6,
+  "GatPoly width": 2,
+  "Activ width": 2,
+  "NWell width": 2,
+  "Metal2 spacing": 6,
+  "Metal4 spacing": 6,
+  "Via2 enclosure": 6
+ },
+ "planted_missed": {}
+}

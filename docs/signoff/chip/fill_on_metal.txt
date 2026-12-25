@@ -1,0 +1,11 @@
+GDS 4d57e904b1880fe32abb1a88a60540484e0e10b07b8252692a3f5e31c796c72b
+Activ        176518 fill shapes, 0 on a drawn shape
+GatPoly      176518 fill shapes, 0 on a drawn shape
+Metal1       138906 fill shapes, 0 on a drawn shape
+Metal2       204350 fill shapes, 0 on a drawn shape
+Metal3       146782 fill shapes, 0 on a drawn shape
+Metal4       438767 fill shapes, 0 on a drawn shape
+Metal5       428007 fill shapes, 0 on a drawn shape
+TopMetal1     29233 fill shapes, 0 on a drawn shape
+TopMetal2     33643 fill shapes, 0 on a drawn shape
+PASSED

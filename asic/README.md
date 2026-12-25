@@ -115,8 +115,8 @@ not finished, and says so in its result. The reduced run does not check:
 - the spacing between the chip's wires and the real shapes in the SRAMs. It only
   checks the spacing to the outline.
 
-KLayout's DRC checks both, with the rules of `ihp-sg13g2.drc` (see below). The full Magic run should
-finish, without violations, before a tape-out.
+KLayout's DRC checks both, with the rules of `ihp-sg13g2.drc` (see below). Neither this
+run nor LibreLane's full one proves that there are no errors; see the next section.
 
 LibreLane exits with 0 and may count 0 violations even when Magic is killed
 halfway. `magic_done.py` therefore accepts a Magic DRC or extraction only if Magic
@@ -141,7 +141,12 @@ final GDS and to this script, with no window missing, no planted error missed an
 found. In the SRAMs, Magic sees only the Metal1 to Metal4 shapes that come within 15 um of
 the edge. It does not check anything else in them, or the distance to it: vias, wells and
 all layers below Metal1 included. KLayout's decks run on the complete layout.
-The record of the final chip is in [docs/signoff/chip](../docs/signoff/chip/magic_windows.json).
+
+Magic does not report a wire that lies wholly on fill of the same layer, and KLayout's
+spacing rule for fill does not either. `chip/fill_on_metal.py` checks that separately.
+
+Before a tape-out, Magic's DRC in flat windows must also cover the SRAM interiors, without
+errors. The record of the final chip is in [docs/signoff/chip](../docs/signoff/chip/magic_windows.json).
 
 ## KLayout's rule decks
 
