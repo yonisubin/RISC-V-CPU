@@ -123,6 +123,13 @@ halfway. `magic_done.py` therefore accepts a Magic DRC or extraction only if Mag
 wrote its last message, and if its log, its report and the metric give the same
 number. All scripts here that use such a result apply it.
 
+### Magic DRC in windows (unproven)
+
+`chip/magic_drc_windows.py` is a start at running the full Magic DRC in overlapping
+windows on several machines. It is unproven: no window has finished with it, it has
+no known run time, and `check_signoff.py` does not accept its result. Before use,
+its `--plant` test must find every planted error, over an SRAM too.
+
 ## KLayout's rule decks
 
 IHP has several DRC decks for KLayout. `chip/klayout_drc.py` runs all tables of
