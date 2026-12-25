@@ -295,13 +295,12 @@ def maximal_results(run_dir: Path) -> dict[str, tuple[object, bool]]:
         soft = set(record["recommended"])
         if record["gds"] != digest:
             return {name: ("other GDS", False) for name in names}
-        if (
-            record["problems"]
-            or len(counts) != MAXIMAL_RULES
-            or len(soft) != MAXIMAL_RECOMMENDED
-            or not soft <= set(counts)
-        ):
-            return {name: ("incomplete", False) for name in names}
+        complete = (
+            not record["problems"]
+            and len(counts) == MAXIMAL_RULES
+            and len(soft) == MAXIMAL_RECOMMENDED
+            and soft <= set(counts)
+        )
         # A rule counts as broken if either the log or the report says so.
         broken = {rule for rule in counts if counts[rule] != 0 or found.get(rule)}
         broken |= set(found) | set(MAXIMAL_EXCEPTIONS)
@@ -317,7 +316,9 @@ def maximal_results(run_dir: Path) -> dict[str, tuple[object, bool]]:
         value = f"violated: {', '.join(bad)}" if bad else 0
         if rules and not bad:
             value = f"accepted: {', '.join(sorted(rules))}"
-        results[name] = (value, not bad)
+        if not complete:
+            value = f"incomplete, {value}" if bad else "incomplete"
+        results[name] = (value, complete and not bad)
     return results
 
 

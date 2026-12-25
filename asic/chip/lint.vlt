@@ -1,0 +1,13 @@
+`verilator_config
+// Lint settings for chip.sv with the PDK's Verilog models.
+// The models themselves are not ours to fix.
+lint_off -file "*/libs.ref/*"
+lint_off -rule SPECIFYIGN
+lint_off -rule STMTDLY -file "*/libs.ref/*"
+// The models set a timescale and the design does not.
+lint_off -rule TIMESCALEMOD
+// The layout connects the pads' supplies, not the Verilog.
+lint_off -rule PINMISSING -file "*rtl/tech/chip.sv" -match "*missing pin: 'vdd'*"
+lint_off -rule PINMISSING -file "*rtl/tech/chip.sv" -match "*missing pin: 'vss'*"
+lint_off -rule PINMISSING -file "*rtl/tech/chip.sv" -match "*missing pin: 'iovdd'*"
+lint_off -rule PINMISSING -file "*rtl/tech/chip.sv" -match "*missing pin: 'iovss'*"
