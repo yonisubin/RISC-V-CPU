@@ -168,7 +168,31 @@ batches, not in one `make formal`. The slowest were `bus_dmem` (1,891 s) and `re
 
 ## M8: chip layout
 
-In progress; this section so far has the gate-level simulation only.
+In progress. The core alone has passed. For the full chip, this section so far has the
+gate-level simulation only.
+
+### The core alone
+
+The first step of the gate: the core without memories, 0.80 × 0.82 mm, 25,913 cells, at
+50 MHz. `asic/check_signoff.py` passes with no exceptions (`asic/core_layout`, commit 82d181b).
+
+| Worst slack in ns | Slow, 1.08 V, 125 °C | Typical, 1.20 V, 25 °C | Fast, 1.32 V, −40 °C |
+| --- | --- | --- | --- |
+| Setup | +2.284 | +5.916 | +6.610 |
+| Hold | +0.807 | +0.402 | +0.162 |
+
+- Magic DRC, run in full, KLayout DRC (main deck without its recommended rules), LVS,
+  antenna, slew, capacitance and fanout: 0 violations. LVS compares the wiring between
+  cells: 25,917 instances and 26,079 nets match.
+- Density and KLayout's antenna rules are checked on the whole chip only. The second
+  KLayout deck was not run on the core.
+- The slacks include assumed delays for the memories outside the core
+  (`asic/core_layout/core.sdc`).
+- An earlier trial had passed before the fanout check existed. Run again, it failed that
+  check: ten nets drove 10 or 16 gates, and the cell library allows 8. Other settings for
+  the clock tree and the fanout limit fixed it.
+
+Layout file: SHA-256 `3aaf7fff7cd409cdc68b06cc15792e026f3923f94b809d0fbfd131cc557f79ff`
 
 ### Post-route sign-off simulation
 
