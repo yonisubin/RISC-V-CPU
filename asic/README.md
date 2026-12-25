@@ -11,6 +11,32 @@
 `check_signoff.py RUN_DIR` decides whether a run passes. A `placeholder.yaml`
 run is a trial and never counts as sign-off.
 
+## From source to a checked chip
+
+There is no single command. These are the steps in order; paths are relative to `asic/`,
+and each script explains its arguments at its top.
+
+1. **Place and route:** `make chip-route`. It stops after `OpenROAD.DetailedRouting`.
+2. **Repair long wires:** the flow again with `chip/config.yaml chip/eco_routed.yaml`, from
+   `Odb.InsertECOBuffers`, with the routed state as initial state; then once more with
+   `chip/eco_routed2.yaml` in its place. Both lists fit only the netlist of version 1. See
+   [Buffers added after routing](#buffers-added-after-routing).
+3. **Trim the power straps:** `chip/trim_straps.py`, between two pieces of the flow. See
+   [Trimmed power straps](#trimmed-power-straps).
+4. **Finish the layout:** the rest of the flow adds filler cells, the seal ring and the metal fill,
+   extracts the wires, and runs timing, LVS, density and antenna checks.
+5. **Check the finished GDS,** in any order or side by side:
+   `chip/klayout_drc.py` and `chip/klayout_maximal.py` (KLayout's two decks),
+   `chip/magic_drc_windows.py` (Magic), `chip/check_fill.py`, `chip/fill_on_metal.py`,
+   `chip/check_supplies.py`, `chip/strap_spacing.py` and `chip/pad_ring.py`.
+6. **Join the results:** `chip/combine_signoff.py` puts them into one folder and refuses any that
+   belong to another layout. Add Magic's merged record as `final/magic_windows.json`, and
+   run `chip/pad_slew.tcl` on the folder.
+7. **Decide:** `check_signoff.py --magic-drc-windows FOLDER`.
+
+After a change to the design, start with step 1 and step 3 onwards. The timing report then
+shows which wires need buffers, and the accepted exceptions have to be judged again.
+
 ## SRAM and standard-cell corners
 
 | Corner | Standard cells | IO pads | SRAM |
