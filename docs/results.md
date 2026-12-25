@@ -283,7 +283,8 @@ Required before manufacturing:
 
 - a clean Magic DRC of the complete chip, SRAM interiors included;
 - an LVS down to the transistors, with IHP's KLayout deck;
-- IHP's answer about the two recommended pad rules, Pad.d1R and Pad.fR.
+- IHP's answer about the two recommended pad rules, Pad.d1R and Pad.fR;
+- timing with the metal fill included.
 
 ### The core alone
 
