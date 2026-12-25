@@ -185,7 +185,8 @@ The first step of the gate: the core without memories, 0.80 × 0.82 mm, 25,913 c
 - Magic DRC, run in full, KLayout DRC (main deck without its recommended rules), LVS,
   antenna, slew, capacitance and fanout: 0 violations. LVS compares the wiring between
   cells: 25,917 instances and 26,079 nets match.
-- Density and KLayout's antenna rules are checked on the whole chip only. The second
+- This layout has no metal fill, so all of its checks saw it without fill. Fill is added on
+  the whole chip only, and density and KLayout's antenna rules are checked there. The second
   KLayout deck was not run on the core.
 - The slacks include assumed delays for the memories outside the core
   (`asic/core_layout/core.sdc`).
