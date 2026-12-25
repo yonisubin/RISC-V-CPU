@@ -12,7 +12,8 @@ how to run, program and rebuild it. Three other documents go deeper:
 that passes sign-off at 50 MHz with documented exceptions. It has not been manufactured.
 [Required before that](#before-manufacturing) are a design rule check with Magic that
 includes the insides of the memories, a comparison of layout and circuit down to the
-transistors, and an answer from IHP about two recommended pad rules.
+transistors, timing with the metal fill, and an answer from IHP about two recommended pad
+rules.
 
 - [What was built](#what-was-built)
 - [How it was built](#how-it-was-built)
@@ -136,7 +137,7 @@ that reset alone is enough.
 ### The layout
 
 **The core first.** The core was laid out alone before the full chip, because it takes little
-more than an hour from source to checked layout. It paid off: a check added later
+more than an hour from source to checked layout on a machine with four cores. It paid off: a check added later
 showed ten nets that drove 10 or 16 gates where the cell library allows 8. Four of them
 were clock buffers, and only a different spacing of the buffers in the clock tree fixed those.
 
@@ -180,7 +181,8 @@ tested.
 | Gate-level simulation | The final gates boot and run programs; 73 of 73 runs pass |
 
 **Testing the tests.** Known bugs were planted in the design to see whether the tests
-notice. All 50 on the final list are caught. This was worth it: along the way it exposed several
+notice. All 50 on the final list are caught
+([results](results.md#repeated-on-the-final-chip-rtl)). This was worth it: along the way it exposed several
 gaps, among them an interrupt test that could not fail.
 
 ### The layout
@@ -343,7 +345,7 @@ Nine per side, in this order. "Supply" stands for `VDD`, `VSS` or `IOVDD`, `IOVS
 
 ### Look at the finished layout
 
-The layout files are too large for the repository and come with the release of version 1.
+The layout files come with the release of version 1.
 
 ```sh
 xz -dk final9_filled.gds.xz
@@ -358,6 +360,9 @@ the process's layer names and colours:
 tools/setup.sh asic                   # layout tools and process design kit
 klayout -l /opt/rv/pdk/ihp-sg13g2/libs.tech/klayout/tech/sg13g2.lyp final9_filled.gds
 ```
+
+The core alone is in `core_only.gds.xz`. Its unpacked checksum must be
+`3aaf7fff7cd409cdc68b06cc15792e026f3923f94b809d0fbfd131cc557f79ff`.
 
 ### Change the design and rebuild the layout
 
