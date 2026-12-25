@@ -14,7 +14,7 @@ HARNESS := tb/sim/sim_main.cpp tb/sim/elf_loader.h
 SIM     := $(BUILD)/sim/Vtb_top
 SIM_REF := $(BUILD)/sim-ref/Vtb_top
 
-.PHONY: all lint unit sim smoke isa traps interrupts memory lockstep mutate coverage soc act4 synth gate drc-precheck-test test gds-smoke clean
+.PHONY: all lint unit sim smoke isa traps interrupts memory lockstep mutate coverage soc act4 synth gate drc-precheck-test test gds-smoke chip-rtl chip-route clean
 all: lint test
 
 lint:
@@ -122,8 +122,23 @@ synth:
 	  --run-tag synth --overwrite --to OpenROAD.STAPrePNR asic/core/config.yaml
 	python3 asic/report_synth.py asic/core/runs/synth
 
+# The chip as it is laid out: with the pads and SRAM macros, which need the PDK
+PDK_REF  := $(RV_TOOLS)/pdk/ihp-sg13g2/libs.ref
+CHIP_RTL := $(CORE) $(filter-out rtl/soc/sram_wrap.sv,$(SOC)) rtl/tech/sram_wrap.sv rtl/tech/chip.sv
+PDK_V    := $(PDK_REF)/sg13g2_io/verilog/sg13g2_io.v \
+            $(addprefix $(PDK_REF)/sg13g2_sram/verilog/RM_IHPSG13_1P_,2048x32_c2_bm_bist.v core_behavioral_bm_bist.v)
+chip-rtl:
+	verilator --lint-only -Wall --no-timing -DFUNCTIONAL --top-module chip asic/chip/lint.vlt $(CHIP_RTL) $(PDK_V)
+	python3 -m pytest -q asic/tests/test_sram_macro.py
+
+# First pass of the chip's layout, up to routing. The finished chip needs the
+# steps after it in asic/README.md.
+chip-route:
+	librelane --manual-pdk --pdk-root $(RV_TOOLS)/pdk --pdk ihp-sg13g2 \
+	  --run-tag chip --overwrite --to OpenROAD.DetailedRouting asic/chip/config.yaml
+
 clean:
-	rm -rf $(BUILD) asic/smoke/runs asic/core/runs
+	rm -rf $(BUILD) asic/smoke/runs asic/core/runs asic/chip/runs
 
 include sw/sw.mk
 include tests/formal/formal.mk

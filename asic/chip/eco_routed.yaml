@@ -1,0 +1,29 @@
+# Second set of buffers, for the routed chip. The extracted wires showed slew and
+# capacitance violations that the estimate before routing had missed: weak
+# drivers on wires of 0.8 to 1.8 mm, and two SRAM pins at the end of long wires.
+# Four more nets were within 4% of a limit. Use this file on top of config.yaml,
+# from Odb.InsertECOBuffers on, starting from the routed chip:
+#   librelane ... --from Odb.InsertECOBuffers config.yaml eco_routed.yaml
+# Only the changed nets are routed again.
+INSERT_ECO_BUFFERS:
+  - {target: "_34311_/Y", buffer: sg13g2_buf_8, placement: [2220.96, 1183.14]}
+  - {target: "_44968_/Y", buffer: sg13g2_buf_8, placement: [3668.16, 1304.10]}
+  - {target: "_46393_/Y", buffer: sg13g2_buf_8, placement: [1355.04, 1077.30]}
+  - {target: "_51362_/Y", buffer: sg13g2_buf_8, placement: [1219.68, 1168.02]}
+  - {target: "_53789_/Y", buffer: sg13g2_buf_8, placement: [1183.20, 1186.92]}
+  - {target: "_54482_/Y", buffer: sg13g2_buf_8, placement: [1213.44, 1168.02]}
+  - {target: "_28550_/X", buffer: sg13g2_buf_8, placement: [1190.40, 1137.78]}
+  - {target: "_32235_/X", buffer: sg13g2_buf_8, placement: [2056.80, 1099.98]}
+  - {target: "_42626_/X", buffer: sg13g2_buf_8, placement: [2024.16, 1262.52]}
+  - {target: "_50364_/X", buffer: sg13g2_buf_8, placement: [1577.76, 1398.60]}
+  - {target: "_50753_/X", buffer: sg13g2_buf_8, placement: [2063.04, 1292.76]}
+  - {target: "_50759_/X", buffer: sg13g2_buf_8, placement: [1560.00, 1387.26]}
+  - {target: "_54431_/X", buffer: sg13g2_buf_8, placement: [2952.00, 1137.78]}
+  - {target: "_55265_/X", buffer: sg13g2_buf_8, placement: [1422.24, 1394.82]}
+  - {target: "fanout2264/X", buffer: sg13g2_buf_8, placement: [2927.04, 1254.96]}
+  - {target: "_40815_/Y", buffer: sg13g2_buf_8, placement: [2415.84, 1179.36]}
+  - {target: "_53020_/X", buffer: sg13g2_buf_8, placement: [2042.40, 1341.90]}
+  - {target: "_36204_/X", buffer: sg13g2_buf_8, placement: [1290.72, 1156.68]}
+  - {target: "_33694_/X", buffer: sg13g2_buf_8, placement: [1336.80, 1394.82]}
+  - {target: "u_soc.u_mem.u_dmem.gen_bank[3].u_ram/A_ADDR[1]", buffer: sg13g2_buf_8, placement: [3715.00, 1031.94]}
+  - {target: "u_soc.u_mem.u_dmem.gen_bank[7].u_ram/A_ADDR[9]", buffer: sg13g2_buf_8, placement: [3742.00, 1398.60]}

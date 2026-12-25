@@ -43,3 +43,12 @@ Why the design is the way it is. The specification says *what*; this says *why*.
   `asic/check_signoff.py` treats a missing result as a failure.
 - **`timing__setup_r2r__ws` = `inf`** does not mean paths are untimed. It is
   reported when the worst path into every flip-flop starts at an input pin.
+- **Wire estimate.** Without `SIGNAL_WIRE_RC_LAYERS` and `CLOCK_WIRE_RC_LAYERS`,
+  LibreLane averages all seven metals. The PDK setup gives the two top metals no
+  capacitance and Metal1 almost none, so wires look a third too light and timing
+  repair stops early. `asic/chip/config.yaml` sets both to Metal2 to Metal5.
+- **Corner metrics before sign-off.** The timing check in the middle of place and
+  route updates only the typical corner. The slow and fast values in its
+  `state_out.json` are left over from an earlier step: on the routed chip it still
+  showed -54.97 ns setup at the slow corner, where sign-off gave +1.56 ns. Use only
+  the results of `OpenROAD.STAPostPNR`.

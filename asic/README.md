@@ -1,0 +1,226 @@
+# Layout
+
+| Directory | Contents |
+| --- | --- |
+| `smoke/` | Counter that proves the flow |
+| `core_layout/` | Core alone, without memories (`config.yaml`) |
+| `chip/` | Full chip: SoC, 16 SRAM macros, pad ring, seal ring, fill (`config.yaml`) |
+| `placeholder/` | Stand-in logic for the `placeholder.yaml` trial runs; not a processor |
+| `tests/` | Proves `rtl/tech/sram_wrap.sv` equal to the behavioural model |
+
+`check_signoff.py RUN_DIR` decides whether a run passes. A `placeholder.yaml`
+run is a trial and never counts as sign-off.
+
+## SRAM and standard-cell corners
+
+| Corner | Standard cells | IO pads | SRAM |
+| --- | --- | --- | --- |
+| Slow | 1.08 V, 125 °C | 1.08 V, 125 °C | 1.08 V, 125 °C |
+| Typical | 1.20 V, 25 °C | 1.20 V, 25 °C | 1.20 V, 25 °C |
+| Fast | 1.32 V, −40 °C | 1.32 V, −40 °C | 1.32 V, **−55 °C** |
+
+The PDK has no SRAM library at −40 °C, so the fast corner
+(`nom_fast_1p32V_m40C`) uses the −55 °C one. This corner decides hold timing:
+
+- **From the SRAM to flip-flops** this is expected to be on the safe side: data
+  should leave a colder SRAM earlier, which makes hold harder to meet.
+- **From flip-flops to the SRAM** it may be slightly optimistic. The SRAM's hold
+  requirement shrinks towards the fast corner (address pins, worst table entry:
+  1.38 ns slow, 0.93 ns typical, 0.64 ns fast), so at −40 °C it could be a little
+  larger than the value checked. The libraries do not say by how much. Look at
+  the hold slack of these paths before tapeout, not only at its sign.
+
+Setup is decided by the slow corner, where all libraries agree.
+
+## Timing exceptions
+
+`chip/chip.sdc` contains two. Read the sign-off results with them in mind.
+
+| Path | Not checked | Reason |
+| --- | --- | --- |
+| `rst_n_pad` to the reset synchroniser (`rst_sync`, two flip-flops) | Everything, in effect recovery and removal | The pad is asynchronous, and the synchroniser exists to absorb that. The pad reaches no other flip-flop. |
+| `uart_rx_pad` and `gpio_pad[*]` to the first flip-flop of their two-stage synchronisers (17 flip-flops) | Hold only | The pads are asynchronous. They reach no other flip-flop. |
+
+The synchronised reset to all other flip-flops is checked at every corner. Both
+statements about what the pads reach must be checked again after an RTL change.
+
+## Slew exception on two GPIO pads
+
+The slew check is not clean. `gen_gpio[2]` and `[4]` exceed the 3.50 ns limit on
+`pad` at the slow corner, by 0.008 ns on the routed chip. `check_signoff.py`
+accepts exactly these two pins, at that corner, up to 3.60 ns. It fails on any
+other pin and on any larger value.
+
+The violating value is the library's figure for switching the output off, when
+the pad stops driving the wire. It is not an edge that the pad drives. Measured
+before routing:
+
+- Lowering the assumed load from 10 pF to 5 pF does not change it.
+- Without the arcs from the output enable, the slowest pad edge is 2.58 ns.
+- It meets the limit only if the edge on the output enable is faster than about
+  0.11 ns.
+
+The other fourteen GPIO pads meet the limit, most of them through a buffer next
+to the enable pin. SRAMs lie beside these two, so the nearest place for a buffer
+is more than 300 um away. A buffer of twice the size there still gave 3.52 ns.
+
+The driven edges stay checked. The timing report shows only the slowest edge of
+each pin, so `chip/pad_slew.tcl` measures them separately after routing, and
+`check_signoff.py` fails without its result.
+
+## Fanout
+
+The fanout check is not clean: 31 nets of the routed chip have more than 8 loads,
+the worst 36. The 8 is the default in IHP's cell library, which counts pins and
+gives no limit for single cells. None of these nets drives more than 8 gates. The
+other loads are the diodes that protect the gates from antenna damage. What a
+driver can handle is checked with the extracted wires, as slew and capacitance.
+`check_signoff.py` counts the gates on each listed net in the netlist and fails
+above 8.
+
+## IR drop
+
+This is for information only: the flow sets no limit. At the typical corner the
+worst drop is 0.28 mV on VDD and 0.16 mV on VSS. The figure is optimistic. It
+assumes the tool's default switching activity, which gives 2.4 mW for the whole
+chip, and not the activity of a real program. The drop grows in proportion to the
+power, so 100 times the power would give about 28 mV, or 2.3% of 1.2 V.
+
+## Buffers added after routing
+
+The wires extracted from the routed chip were longer than the estimate before
+routing. Weak drivers on wires of up to 1.8 mm broke slew and capacitance limits
+inside the core. `chip/eco_routed.yaml` and `chip/eco_routed2.yaml` add buffers
+to the routed chip, and only the nets around them are routed again. The second
+file is needed because rerouting for the first moved two other nets over a limit.
+
+## The one open pin
+
+The UART transmit pad is a bidirectional pad used only as an output, because the
+output-only pad caused antenna errors. Its input side, `u_pad_uart_tx/p2c`, is
+left open on purpose. `check_signoff.py` requires that the report of disconnected
+pins lists exactly this pin.
+
+## Magic DRC and the SRAMs
+
+Magic's DRC of the whole chip takes very long, probably because the power straps
+cross all 16 SRAMs and it works through their contents again. `check_signoff.py`
+asks for this full run by default, and once it has finished, its result decides.
+
+`chip/magic_drc_reduced.yaml` gives Magic only the outline of the SRAM. With
+`--reduced-magic-drc`, `check_signoff.py` accepts that run while the full one has
+not finished, and says so in its result. The reduced run does not check:
+
+- the inside of the SRAMs;
+- the spacing between the chip's wires and the real shapes in the SRAMs. It only
+  checks the spacing to the outline.
+
+KLayout's DRC checks both, with the rules of `ihp-sg13g2.drc` (see below). The full Magic run should
+finish, without violations, before a tape-out.
+
+LibreLane exits with 0 and may count 0 violations even when Magic is killed
+halfway. `magic_done.py` therefore accepts a Magic DRC or extraction only if Magic
+wrote its last message, and if its log, its report and the metric give the same
+number. All scripts here that use such a result apply it.
+
+### Magic DRC in windows (unproven)
+
+`chip/magic_drc_windows.py` is a start at running the full Magic DRC in overlapping
+windows on several machines. It is unproven: no window has finished with it, it has
+no known run time, and `check_signoff.py` does not accept its result. Before use,
+its `--plant` test must find every planted error, over an SRAM too.
+
+## KLayout's rule decks
+
+IHP has several DRC decks for KLayout. `chip/klayout_drc.py` runs all tables of
+`ihp-sg13g2.drc`, the deck LibreLane uses, without the recommended rules. LibreLane
+runs `density.drc` and `antenna.drc` as steps of their own.
+
+`sg13g2_maximal.drc` is a separate deck. 270 of its 272 rules are in none of the
+others, among them minimum metal areas, contact enclosures and rules for wells,
+latch-up and the seal ring. LibreLane does not run it; IHP's own `run_drc.py` does.
+It is too large for one run on this chip and runs in parts with
+`chip/klayout_maximal.py`. Its merge step proves that every part is an unchanged
+piece of the deck and that all 272 rules have a result. `check_signoff.py` needs
+that record. It counts the deck's seven recommended pad rules apart. Violations of
+either kind fail unless it lists them by rule, place and number.
+
+## Recommended rules
+
+IHP marks some rules with an R: they are recommended, not required.
+`chip/klayout_drc.py` runs KLayout with `no_recommended`, so it does not check
+them. `sg13g2_maximal.drc` has seven for the pads, and Magic's `drc(full)` has
+TM2.bR, Pad.aR, Pad.bR and Pad.kR.
+
+### Accepted: Pad.d1R
+
+This rule recommends 11.2 um between the opening of a pad and active area. The chip
+has 8.1 um, in 72 places: each of the 36 openings to the IO cell and to the filler
+cell `sg13g2_Filler200` next to it. The bondpad comes from IHP's LibreLane template
+and stands directly against IHP's IO ring. No cell breaks the rule by itself.
+`check_signoff.py` accepts exactly these 72, each between a `bondpad_70x70_novias`
+and one of these cells. Ask IHP about this distance before a tape-out.
+
+## Trimmed power straps
+
+TM2.bR asks for 5 um between TopMetal2 lines if one is wider than 5 um and they run
+side by side for more than 50 um. The VDD and VSS straps come out of the power grid
+step 6 um wide and 2 um apart. `chip/trim_straps.py` makes them 5 um wide with a gap
+of 4 um, in the routed database and without new placement or routing.
+
+It is a fixed step. LibreLane has no place for it, so the flow is run in two pieces:
+
+1. up to and including `Odb.RemoveRoutingObstructions`;
+2. `trim_straps.py STATE OUT_DIR`, with the `state_out.json` of the last step of the
+   first piece that changed the database;
+3. from `OpenROAD.CheckAntennas-1` on, with `OUT_DIR/state.json` as initial state.
+
+`chip/strap_spacing.py` checks the rule on the finished GDS, because KLayout's
+version of it does not report such straps. `check_signoff.py` fails without its
+record, or if it lists any place. So a chip that skipped the trim does not pass.
+
+## Narrow fill squares
+
+IHP's Magic rules for the fill mean to drop squares that something has cut, but
+keep those that lost up to 10 nm. On this chip that left five TopMetal2 squares of
+4.995 um, below the minimum of 5 um. `chip/fill_parallel.py` drops such shapes on
+all layers, and `chip/check_fill.py` fails if one is left.
+
+## Checks on the pads' real layout
+
+LVS sees the pads only as outlines from their LEF files. This has two effects.
+
+Magic reports thousands of illegal overlaps between these outlines and the metal
+above them: the pin shapes on the bondpads, and the power vias that land on the
+pads. The sign-off report shows this count but does not judge it. Instead the
+extraction runs once more on the GDS (`Magic.SpiceExtraction` with
+`MAGIC_EXT_USE_GDS`), where the pads have their real shapes, and there the count
+must be zero.
+
+On the whole chip that takes very long. `chip/pad_ring.py` may stand in until it
+has finished. It cuts the pad ring out of the GDS, with everything that touches
+it, for the same extraction, and requires that:
+
+- every overlap on the outlines lies in the pad ring, on a layer that the cut-out
+  covers;
+- the cut-out has no overlap;
+- two planted conflicts, in Metal3 and TopMetal1, are reported.
+
+The cut-out covers Metal2 to TopMetal2. Metal1 and the layers below it are not
+covered, and a planted conflict with a MIM capacitor was not reported. KLayout's
+DRC and LVS cover the rest. If the extraction of the whole chip finishes, its
+count decides.
+
+LVS also cannot tell which supply rail inside a pad a power via lands on.
+`chip/check_supplies.py` follows the real metal instead. Every bondpad of a
+supply must be on one net, and no two supplies or signal pads may be connected.
+
+`check_signoff.py` fails if one of these results is missing or belongs to
+another GDS.
+
+## Third-party files
+
+`chip/bondpad/` is copied from IHP's
+[ihp-sg13g2-librelane-template](https://github.com/IHP-GmbH/ihp-sg13g2-librelane-template)
+(Apache License 2.0), because the PDK does not include a bondpad yet. The chip
+configuration follows that template.

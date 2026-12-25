@@ -1,0 +1,5 @@
+# Third set of buffers, on top of eco_routed.yaml and started in the same way from
+# its result. Rerouting for the second set moved two other nets over a limit.
+INSERT_ECO_BUFFERS:
+  - {target: "_53846_/Y", buffer: sg13g2_buf_8, placement: [2758.08, 1179.36]}
+  - {target: "fanout1747/X", buffer: sg13g2_buf_8, placement: [2969.76, 1311.66]}
