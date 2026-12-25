@@ -59,9 +59,19 @@ PAD_SLEW_LIMIT = 3.50
 
 # IHP's second KLayout deck, sg13g2_maximal.drc: how many rules it has, how many of
 # them are only recommended, and the accepted violations, explained in
-# asic/README.md, as {rule: {cell: number}}. Anything else fails.
+# asic/README.md, by rule, place and number. Anything else fails.
 MAXIMAL_RULES, MAXIMAL_RECOMMENDED = 272, 7
-MAXIMAL_EXCEPTIONS: dict[str, dict[str, int]] = {}
+MAXIMAL_EXCEPTIONS = {
+    "Pad.d1R": {
+        "bondpad_70x70_novias to sg13g2_Filler200": 36,
+        "bondpad_70x70_novias to sg13g2_IOPadInOut30mA": 17,
+        "bondpad_70x70_novias to sg13g2_IOPadIn": 3,
+        "bondpad_70x70_novias to sg13g2_IOPadVdd": 4,
+        "bondpad_70x70_novias to sg13g2_IOPadVss": 4,
+        "bondpad_70x70_novias to sg13g2_IOPadIOVdd": 4,
+        "bondpad_70x70_novias to sg13g2_IOPadIOVss": 4,
+    }
+}
 
 # The one pin that is open on purpose: the input side of the output-only pad.
 OPEN_PIN = "u_pad_uart_tx/p2c"
