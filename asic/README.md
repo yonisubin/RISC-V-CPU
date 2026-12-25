@@ -115,7 +115,7 @@ not finished, and says so in its result. The reduced run does not check:
 - the spacing between the chip's wires and the real shapes in the SRAMs. It only
   checks the spacing to the outline.
 
-KLayout's DRC checks both, with IHP's full rule deck. The full Magic run should
+KLayout's DRC checks both, with the rules of `ihp-sg13g2.drc` (see below). The full Magic run should
 finish, without violations, before a tape-out.
 
 LibreLane exits with 0 and may count 0 violations even when Magic is killed
@@ -123,22 +123,52 @@ halfway. `magic_done.py` therefore accepts a Magic DRC or extraction only if Mag
 wrote its last message, and if its log, its report and the metric give the same
 number. All scripts here that use such a result apply it.
 
+## KLayout's rule decks
+
+IHP has several DRC decks for KLayout. `chip/klayout_drc.py` runs all tables of
+`ihp-sg13g2.drc`, the deck LibreLane uses, without the recommended rules. LibreLane
+runs `density.drc` and `antenna.drc` as steps of their own.
+
+`sg13g2_maximal.drc` is a separate deck. 270 of its 272 rules are in none of the
+others, among them minimum metal areas, contact enclosures and rules for wells,
+latch-up and the seal ring. LibreLane does not run it; IHP's own `run_drc.py` does.
+It is too large for one run on this chip and runs in parts with
+`chip/klayout_maximal.py`. Its merge step proves that every part is an unchanged
+piece of the deck and that all 272 rules have a result. `check_signoff.py` needs
+that record. It counts the deck's seven recommended pad rules apart and accepts no
+violation of either kind that is not listed in it by rule, cell and number.
+
 ## Recommended rules
 
 IHP marks some rules with an R: they are recommended, not required.
 `chip/klayout_drc.py` runs KLayout with `no_recommended`, so it does not check
-them. Magic's `drc(full)` checks four of them: TM2.bR, Pad.aR, Pad.bR and Pad.kR.
+them. `sg13g2_maximal.drc` has seven for the pads, and Magic's `drc(full)` has
+TM2.bR, Pad.aR, Pad.bR and Pad.kR.
 
-The layout breaks TM2.bR. The rule asks for 5 um between TopMetal2 lines if one is
-wider than 5 um and they run side by side for more than 50 um. The VDD and VSS
-straps are 6 um wide and 2 um apart, in 23 places. The required spacing of 2 um is
-met. KLayout's version of this rule, when switched on, does not report these
-places.
+## Trimmed power straps
 
-`chip/trim_straps.py` removes this violation in the routed database, without
-placement or routing: straps of 5 um with a gap of 4 um. It is not part of the
-flow. After it, the flow goes on from `OpenROAD.CheckAntennas-1`, and every check
-on the layout has to run again.
+TM2.bR asks for 5 um between TopMetal2 lines if one is wider than 5 um and they run
+side by side for more than 50 um. The VDD and VSS straps come out of the power grid
+step 6 um wide and 2 um apart. `chip/trim_straps.py` makes them 5 um wide with a gap
+of 4 um, in the routed database and without new placement or routing.
+
+It is a fixed step. LibreLane has no place for it, so the flow is run in two pieces:
+
+1. up to and including `Odb.RemoveRoutingObstructions`;
+2. `trim_straps.py STATE OUT_DIR`, with the `state_out.json` of the last step of the
+   first piece that changed the database;
+3. from `OpenROAD.CheckAntennas-1` on, with `OUT_DIR/state.json` as initial state.
+
+`chip/strap_spacing.py` checks the rule on the finished GDS, because KLayout's
+version of it does not report such straps. `check_signoff.py` fails without its
+record, or if it lists any place. So a chip that skipped the trim does not pass.
+
+## Narrow fill squares
+
+IHP's Magic rules for the fill mean to drop squares that something has cut, but
+keep those that lost up to 10 nm. On this chip that left five TopMetal2 squares of
+4.995 um, below the minimum of 5 um. `chip/fill_parallel.py` drops such shapes on
+all layers, and `chip/check_fill.py` fails if one is left.
 
 ## Checks on the pads' real layout
 

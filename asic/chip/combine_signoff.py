@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Joins sign-off steps that ran side by side into one result.
 
-  combine_signoff.py RUN OUT DRC_JSON FILL_JSON SUPPLY_JSON OVERLAP STEP...
+  combine_signoff.py RUN OUT DRC_JSON MAXIMAL_JSON FILL_JSON SUPPLY_JSON
+                     STRAP_JSON OVERLAP STEP...
 
 RUN is the run that placed and routed the chip, up to and including post-route
 timing. Each STEP is the folder of a finished step that started from its fill
-insertion. DRC_JSON is the merged.json of klayout_drc.py, FILL_JSON and
-SUPPLY_JSON are the records of check_fill.py and check_supplies.py. OVERLAP is
+insertion. DRC_JSON is the merged.json of klayout_drc.py, MAXIMAL_JSON is
+the record of klayout_maximal.py, FILL_JSON and
+SUPPLY_JSON are the records of check_fill.py and check_supplies.py, STRAP_JSON is
+the one of strap_spacing.py. OVERLAP is
 the folder of Magic.SpiceExtraction with MAGIC_EXT_USE_GDS, on the layout with or
 without fill, or the record of pad_ring.py, or both with a comma between them:
 then the extraction of the whole chip decides. OUT can then be given to
@@ -54,7 +57,15 @@ def last(run: Path, name: str) -> Path:
 
 
 def main(
-    run: str, out: str, drc: str, fill: str, supply: str, overlaps: str, *steps: str
+    run: str,
+    out: str,
+    drc: str,
+    maximal: str,
+    fill: str,
+    supply: str,
+    straps: str,
+    overlaps: str,
+    *steps: str,
 ) -> int:
     run, out = Path(run), Path(out)
     base = load(last(run, "openroad-fillinsertion") / "state_out.json")
@@ -114,8 +125,9 @@ def main(
             if key not in before["metrics"] or before["metrics"][key] != value
         }
         add(str(step), own)
-    if reduced and "magic-drc" not in seen:
-        print("note: only the reduced Magic DRC was given")
+    if "magic-drc" not in seen:
+        # check_signoff.py decides whether that may be.
+        print("note:", "only the reduced" if reduced else "no", "Magic DRC was given")
         seen.add("magic-drc")
     problems += [f"no {name} step given" for name in sorted(NEEDED - seen)]
 
@@ -146,6 +158,8 @@ def main(
     checks = {
         "fill": fill,
         "supplies": supply,
+        "straps": load(Path(straps)),
+        "maximal": load(Path(maximal)),
         "overlaps": overlap,
         **({"reduced_magic_drc": reduced} if reduced else {}),
     }
@@ -184,6 +198,6 @@ def main(
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 8:
+    if len(sys.argv) < 10:
         sys.exit(__doc__)
     sys.exit(main(*sys.argv[1:]))

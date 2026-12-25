@@ -3,7 +3,8 @@
 
   trim_straps.py STATE OUT_DIR
 
-Optional, and not part of the flow; see "Recommended rules" in asic/README.md.
+A fixed step between routing and the checks; see "Trimmed power straps" in
+asic/README.md.
 The VDD and VSS straps are 6 um wide and 2 um apart. The rule asks for 5 um next
 to a line wider than 5 um. This takes 1 um off each strap on the side of the gap,
 together with the via row on that side. Straps of 5 um with a gap of 4 um remain.
