@@ -135,8 +135,8 @@ latch-up and the seal ring. LibreLane does not run it; IHP's own `run_drc.py` do
 It is too large for one run on this chip and runs in parts with
 `chip/klayout_maximal.py`. Its merge step proves that every part is an unchanged
 piece of the deck and that all 272 rules have a result. `check_signoff.py` needs
-that record. It counts the deck's seven recommended pad rules apart and accepts no
-violation of either kind that is not listed in it by rule, cell and number.
+that record. It counts the deck's seven recommended pad rules apart. Violations of
+either kind fail unless it lists them by rule, place and number.
 
 ## Recommended rules
 
@@ -144,6 +144,15 @@ IHP marks some rules with an R: they are recommended, not required.
 `chip/klayout_drc.py` runs KLayout with `no_recommended`, so it does not check
 them. `sg13g2_maximal.drc` has seven for the pads, and Magic's `drc(full)` has
 TM2.bR, Pad.aR, Pad.bR and Pad.kR.
+
+### Accepted: Pad.d1R
+
+This rule recommends 11.2 um between the opening of a pad and active area. The chip
+has 8.1 um, in 72 places: each of the 36 openings to the IO cell and to the filler
+cell `sg13g2_Filler200` next to it. The bondpad comes from IHP's LibreLane template
+and stands directly against IHP's IO ring. No cell breaks the rule by itself.
+`check_signoff.py` accepts exactly these 72, each between a `bondpad_70x70_novias`
+and one of these cells. Ask IHP about this distance before a tape-out.
 
 ## Trimmed power straps
 

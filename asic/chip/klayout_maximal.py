@@ -30,6 +30,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import klayout.db as kdb
 from klayout_drc import RUNSET, rules_hash, sha256
 
 DECK = RUNSET.parent / "rule_decks/sg13g2_maximal.drc"
@@ -38,6 +39,10 @@ DONE = "KLayout DRC run for maximum ruleSet completed"
 OUTPUT = re.compile(r'\.output\("([^"]+)"')
 COUNT = re.compile(r"^Rule (\S+): (\d+) error\(s\)$", re.M)
 DEFINED = re.compile(r"^([A-Za-z_]\w*) = ", re.M)
+# Rules whose violations are recorded by the two cells they lie between, not by the
+# cell that KLayout reports. For each side the GDS layers whose overlap counts.
+SIDES = {"Pad.d1R": (((9, 0), (41, 0)), ((1, 0),))}
+EDGES = re.compile(r"edge-pair: \((.+?);(.+?)\)[/|]\((.+?);(.+?)\)$")
 SWITCH = re.compile(r"if \$(filler|latchUp|recommended)Rules$")
 
 
@@ -214,6 +219,44 @@ def run(deck: Deck, args, source: dict) -> int:
     return not all(results)
 
 
+def side(layout: kdb.Layout, edge: kdb.DEdge, layers: tuple) -> str:
+    """The cell in the top cell whose shapes on these layers have this edge."""
+    # Look at the middle of the edge, a little to both sides of it.
+    middle = kdb.DPoint((edge.x1 + edge.x2) / 2, (edge.y1 + edge.y2) / 2)
+    box = kdb.DBox(middle, middle).enlarged(0.005, 0.005)
+    found = set()
+    for instance in layout.top_cell().each_touching_inst(box):
+        area = None
+        for layer in layers:
+            index = layout.find_layer(*layer)
+            inner = instance.dcplx_trans.inverted() * box
+            shapes = kdb.Region(
+                instance.cell.begin_shapes_rec_touching(index, inner)
+            ).transformed(instance.cplx_trans)
+            area = shapes if area is None else area & shapes
+        if not (area & kdb.Region(box.to_itype(layout.dbu))).is_empty():
+            found.add(instance.cell.name)
+    return "+".join(sorted(found)) or "?"
+
+
+def cell_pairs(layout: kdb.Layout, report: Path, rule: str) -> Counter:
+    """The violations of a rule in SIDES, by the cells they lie between."""
+    pairs = Counter()
+    for item in ET.parse(report).getroot().iterfind("items/item"):
+        if item.findtext("category").strip("'") != rule:
+            continue
+        label = "?"
+        match = EDGES.match(item.findtext("values/value") or "")
+        if match and item.findtext("cell") == layout.top_cell().name:
+            ends = [kdb.DPoint(*map(float, end.split(","))) for end in match.groups()]
+            edges = kdb.DEdge(ends[0], ends[1]), kdb.DEdge(ends[2], ends[3])
+            label = " to ".join(
+                side(layout, *pair) for pair in zip(edges, SIDES[rule], strict=True)
+            )
+        pairs[label] += int(item.findtext("multiplicity") or 1)
+    return pairs
+
+
 def read_part(record: Path, deck: Deck, source: dict, top: str):
     """The rules of one part with their counts, and what is wrong with it."""
     script = record.with_suffix(".drc")
@@ -267,6 +310,7 @@ def read_part(record: Path, deck: Deck, source: dict, top: str):
 
 def merge(deck: Deck, args, source: dict) -> int:
     counts, places, problems, times = {}, {}, [], {}
+    layout = None
     for file in sorted(args.parts.glob("*.json")):
         if file.name == RECORD:
             continue
@@ -275,6 +319,11 @@ def merge(deck: Deck, args, source: dict) -> int:
         if data:
             times[file.stem] = [data.get("seconds"), data.get("peak_mb")]
         for rule, cells in items.items():
+            if rule in SIDES:
+                if layout is None:
+                    layout = kdb.Layout()
+                    layout.read(str(args.gds))
+                cells = cell_pairs(layout, file.with_suffix(".lyrdb"), rule)
             places[rule] = dict(cells)
         if wrong:
             continue
