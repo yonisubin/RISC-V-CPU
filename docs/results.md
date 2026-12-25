@@ -168,14 +168,128 @@ batches, not in one `make formal`. The slowest were `bus_dmem` (1,891 s) and `re
 
 ## M8: chip layout
 
-In progress. The core alone has passed. For the full chip, this section so far has the
-gate-level simulation only.
+The full chip: SoC, 16 SRAM macros, pads, seal ring and metal fill, 4.324 × 2.434 mm,
+in IHP SG13G2 at 50 MHz. It has not been fabricated. How it was built, and more on
+each exception, is in [asic/README.md](../asic/README.md).
+
+Layout file: SHA-256 `4d57e904b1880fe32abb1a88a60540484e0e10b07b8252692a3f5e31c796c72b`
+
+| Worst slack in ns | Slow, 1.08 V, 125 °C | Typical, 1.20 V, 25 °C | Fast, 1.32 V, −40 °C |
+| --- | --- | --- | --- |
+| Setup | +1.559 | +8.187 | +11.762 |
+| Hold | +0.739 | +0.378 | +0.174 |
+
+Timing uses the wires extracted from the routed layout, at the nominal extraction
+corner. The PDK has no SRAM library at −40 °C, so the fast corner uses the one for
+−55 °C; hold from flip-flops into the SRAM may be slightly optimistic.
+
+| Check | Result |
+| --- | --- |
+| LVS (Netgen), wiring between cells | 38,981 instances and 38,558 nets match, 0 differences |
+| Layout exported by Magic and by KLayout | 0 differences |
+| Routing rules and antenna (OpenROAD) | 0 violations |
+| Maximum capacitance, power grid connections | 0 violations |
+| Density (KLayout) | 0 violations |
+| Antenna (KLayout) | 0 violations |
+| KLayout DRC, main deck | 0 violations: 37 of 37 tables, 550 rules |
+| KLayout DRC, second deck | 272 of 272 rules: no required rule violated; one recommended rule, Pad.d1R, not met in 72 places (accepted, see below) |
+| Magic DRC in flat windows, without the SRAM interiors | 0 errors in 493 of 493 windows; all 112 planted errors found |
+| Metal fill | All 24 tiles are filled, no fill shape is too narrow, and nothing but the seal ring and fill changed |
+| Supplies traced through the real pads, Metal1 to TopMetal2 | Pass: no supply or signal pads connected to each other |
+| Overlaps between pads and the metal above | 0 on the pads' real shapes, Metal2 and up only |
+
+What the DRC decks are, all from the IHP Open PDK at commit e73adb4:
+
+- **Main deck:** `ihp-sg13g2.drc`, 37 tables, without its recommended rules, as IHP's
+  LibreLane configuration sets it. IHP's own `run_drc.py` checks them by default.
+- **Second deck:** `sg13g2_maximal.drc`, 272 rules, seven of them recommended.
+  IHP says that these rules have not been verified or tested. LibreLane does not run them.
+- KLayout version 0.30.14 ran both.
+
+### Magic DRC of the full chip
+
+Magic's `drc(full)` ran on the final layout, with metal fill and seal ring, in 493
+overlapping windows. Each window was flattened first, because Magic can miss errors inside
+cells ([details](../asic/README.md#magic-drc-in-flat-windows)). It reported 0 errors. As a
+test, 112 errors of ten rules, 11 of them beside an SRAM, were planted in 12 windows, and
+Magic found all of them ([record](signoff/chip/magic_windows.json)).
+
+Magic did not check:
+
+- the SRAMs, except their Metal1 to Metal4 shapes that come within 15 µm of the edge, nor
+  the distance from the chip's own shapes to everything left out;
+- wires that lie wholly on metal fill of the same layer. KLayout's main deck does not
+  report them either, so `asic/chip/fill_on_metal.py` looked for them in the final layout:
+  no fill shape touches a drawn shape of its layer.
+
+KLayout's main deck, without its recommended rules, and its second deck ran on the complete
+layout, SRAMs and fill included. The project owner decided to finish the milestone without the SRAM interiors in Magic.
+A clean Magic DRC of the complete chip is required before manufacturing.
+
+`asic/check_signoff.py --magic-drc-windows` ends with
+([whole output](signoff/chip/check_signoff.txt)):
+
+> SIGN-OFF PASSED, with the exceptions above. Magic DRC: in flat windows; in the SRAMs it
+> saw only the Metal1 to Metal4 shapes within 15 um of the edge
+
+Without that option it fails, because LibreLane's own Magic step was not completed on the
+full chip.
+
+### Accepted exceptions
+
+- **Slew on two GPIO pads.** `gpio[2]` and `gpio[4]` take 3.508 ns when their output
+  switches off, at the slow corner. The limit is 3.500 ns. The edges that they drive meet it.
+- **Fanout.** 31 nets have more loads than the cell library's default of 8, only
+  because of antenna diodes. None drives more than 8 gates.
+- **One open pin.** The input side of the UART transmit pad, `u_pad_uart_tx/p2c`,
+  is not used.
+- **Paths without a timing check.** The reset pad up to its synchroniser is not checked
+  at all. The first flip-flops of the 17 input synchronisers are exempt from hold.
+  These pads are asynchronous.
+- **Pad.d1R, a recommended rule.** The rule recommends 11.2 µm between the opening of a
+  bond pad and active area. In 72 places, to the IO cell and the `sg13g2_Filler200` next
+  to it, it is less: 8.1 µm in 36 and 10.9 µm on the diagonal in the other 36. IHP's own
+  cells and bond pad cause it. IHP should be asked before a tape-out.
+
+The main deck's 12 recommended rules were run once, apart from sign-off. Only `Pad.fR`,
+in its six variants from Metal2 to TopMetal2, is not met, with 602 markers. It recommends
+that metal leaves a bond pad for 7 µm. The markers are at all 36 pads, where the bond pad
+meets IHP's IO cell, and none is in the chip's own wiring. In the one pad looked at closely
+the metal leaves for 3 µm. This is another question for IHP.
+
+### Trimmed power straps
+
+The 46 power straps in TopMetal2 came out of the flow 6 µm wide and 2 µm apart. The
+recommended rule TM2.bR asks for 5 µm next to lines wider than 5 µm. The project owner
+decided to meet it: a separate step trims the straps to 5 µm, with 4 µm between them.
+No place breaks the rule now (`asic/chip/strap_spacing.py`). All six slacks
+are the same as before the trim.
+
+### Limits
+
+- LVS compares the wiring between cells. The insides of IHP's standard cells, SRAMs and
+  pads are not compared; they are used as IHP delivers them. The extraction reads the
+  routed DEF, not the GDS.
+- The gate-level simulation below has no delays. Timing rests on static analysis alone.
+- Wire extraction and timing were done before the metal fill was added. The fill's extra
+  capacitance is not in the slacks.
+- IR drop is for information only. It assumes the tool's default activity, not a real
+  program, and has no limit to pass.
+- The overlap check on the pads' real shapes used the layout before metal fill. It does not
+  cover Metal1 and below, where DRC checks widths and spacings but not wrong connections.
+  It also missed a planted conflict with a MIM capacitor.
+
+Required before manufacturing:
+
+- a clean Magic DRC of the complete chip, SRAM interiors included;
+- an LVS down to the transistors, with IHP's KLayout deck;
+- IHP's answer about the two recommended pad rules, Pad.d1R and Pad.fR.
 
 ### The core alone
 
-The first step of the gate: the core without memories, 0.80 × 0.82 mm, 25,913 cells, at
-50 MHz. `asic/check_signoff.py` passes with no exceptions (`asic/core_layout`, commit 82d181b); its output is in
-[signoff/core](signoff/core/check_signoff.txt).
+The first step of the gate: the core without memories, 0.80 × 0.82 mm, at 50 MHz.
+`asic/check_signoff.py --magic-drc-windows` passes with no exceptions (`asic/core_layout`,
+commit 82d181b); its output is in [signoff/core](signoff/core/check_signoff.txt).
 
 | Worst slack in ns | Slow, 1.08 V, 125 °C | Typical, 1.20 V, 25 °C | Fast, 1.32 V, −40 °C |
 | --- | --- | --- | --- |
@@ -183,11 +297,10 @@ The first step of the gate: the core without memories, 0.80 × 0.82 mm, 25,913 c
 | Hold | +0.807 | +0.402 | +0.162 |
 
 - KLayout DRC (main deck without its recommended rules), LVS, antenna, slew, capacitance
-  and fanout: 0 violations. LVS compares the wiring between
-  cells: 25,917 instances and 26,079 nets match.
-- LibreLane's Magic DRC step reported 0. Magic can miss errors inside cells depending on
-  where a cell lies, so this does not prove that there are none. A check that avoids this
-  is in progress.
+  and fanout: 0 violations. LVS compares the wiring between cells: 25,917 instances and
+  26,079 nets match.
+- Magic DRC in flat windows: 0 errors in 36 of 36 windows, and all 42 planted errors found
+  ([record](signoff/core/magic_windows.json)). LibreLane's own Magic step also reported 0.
 - This layout has no metal fill, so all of its checks saw it without fill. Fill is added on
   the whole chip only, and density and KLayout's antenna rules are checked there. The second
   KLayout deck was not run on the core.

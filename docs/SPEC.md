@@ -236,5 +236,5 @@ Each step ends at a test gate, so a bug can't hide behind later complexity. Resu
 - [x] **M5 — M extension.** Gate: `rv32um` passes; ACT4 is 100% for RV32IM + Zicsr + Zifencei.
 - [x] **M6 — SoC.** Gate: the simulated chip boots from ROM, loads a program over UART and prints "hello world".
 - [x] **M7 — Benchmarks.** Gate: CoreMark and Dhrystone run in simulation; scores recorded.
-- [ ] **M8 — Chip layout.** Gate: core, then full chip with SRAMs and pads, pass physical sign-off at 50 MHz; gate-level simulation boots.
+- [x] **M8 — Chip layout.** Gate: core, then full chip with SRAMs and pads, pass physical sign-off at 50 MHz; gate-level simulation boots. Magic DRC of the full chip left out the SRAM interiors; a complete one is required before manufacturing, see [results](results.md#m8-chip-layout).
 - [ ] **M9 — v2 options.** Pick from: scan chain, JTAG debug, I/D caches, C extension, branch predictor (BHT/BTB).

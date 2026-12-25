@@ -4,8 +4,12 @@ A 32-bit RV32IM processor with a 5-stage pipeline and a small SoC around it,
 written in SystemVerilog and taken from RTL to a chip layout with open-source
 tools only. The target process is IHP SG13G2 (130 nm).
 
-**Status:** the core and SoC are complete in simulation. The SoC boots from its ROM,
-loads a program over UART and runs it. The chip layout is in progress; see the [milestones](docs/SPEC.md#milestones).
+**Status:** the core, the SoC and the full chip layout are complete, with one check still
+partial: Magic's DRC of the full chip left out the SRAM interiors, and a complete one is
+required before manufacturing. In simulation without delays, the chip's final gates boot
+from ROM, load a program over UART and run it. The layout checks, the accepted exceptions
+and what else is needed before manufacturing are in the
+[results](docs/results.md#m8-chip-layout). The chip has not been fabricated.
 
 | | |
 | --- | --- |
@@ -50,6 +54,8 @@ arguments also installs the chip layout tools and the process design kit.
 | `make gate` | Runs the synthesised gates instead of the source code (needs `tools/setup.sh sim asic`) |
 | `make drc-precheck-test` | Checks the fast layout pre-check against the PDK's own rules (needs `tools/setup.sh asic`) |
 | `make gds-smoke` | Takes a small counter to a checked GDSII layout |
+| `make chip-rtl` | Checks the full chip's source with the PDK's pads and SRAMs |
+| `make chip-route` | First pass of the full chip's layout; the steps after it are in [asic/README.md](asic/README.md) |
 
 ## Writing a program
 
