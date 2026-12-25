@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<report-database>
+ <description>Maximum DRC Run Report at</description>
+ <original-file/>
+ <generator>drc: script='chip/pSD.drc'</generator>
+ <top-cell>chip</top-cell>
+ <tags>
+ </tags>
+ <categories>
+  <category>
+   <name>pSD.a</name>
+   <description>Min. pSD width = 0.31</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.b</name>
+   <description>Min. pSD space or notch (pSD regions separated by less than this value will be merged.) = 0.31</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.c</name>
+   <description>Min. pSD enclosure of P+Activ in NWell = 0.18</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.d</name>
+   <description>Min. pSD space to unrelated N+Activ in PWell = 0.18</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.d1</name>
+   <description>Min. pSD space to N+Activ in NWell = 0.03</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.e</name>
+   <description>Min. pSD overlap of Activ at one position when forming abutted substrate tie (These rules are for abutted ties: An electrical connection from P+Activ to NWell tie (or N+ Activ to P-sub tie) is made through the source/drain silicide. For a good electrical connection rule pSD.g is important together with rule pSD.e or pSD.f (see Fig. 5.10).) = 0.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.f</name>
+   <description>Min. Activ extension over pSD at one position when forming abutted NWell tie (These rules are for abutted ties: An electrical connection from P+Activ to NWell tie (or N+ Activ to P-sub tie) is made through the source/drain silicide. For a good electrical connection rule pSD.g is important together with rule pSD.e or pSD.f (see Fig. 5.10).) = 0.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.g</name>
+   <description>Min. N+Activ or P+Activ area (µm²) when forming abutted tie (These rules are for abutted ties: An electrical connection from P+Activ to NWell tie (or N+ Activ to P-sub tie) is made through the source/drain silicide. For a good electrical connection rule pSD.g is important together with rule pSD.e or pSD.f (see Fig. 5.10).) = 0.09</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.i</name>
+   <description>Min. pSD enclosure of PFET gate not inside ThickGateOx = 0.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.i1</name>
+   <description>Min. pSD enclosure of PFET gate inside ThickGateOx = 0.40</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.j</name>
+   <description>Min. pSD space to NFET gate not inside ThickGateOx = 0.30</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.j1</name>
+   <description>Min. pSD space to NFET gate inside ThickGateOx = 0.40</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.k</name>
+   <description>Min. pSD area (µm²) = 0.25</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.l</name>
+   <description>Min. pSD enclosed area (µm²) = 0.25</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.m</name>
+   <description>Min. pSD space to n-type poly resistors = 0.18</description>
+   <categories>
+   </categories>
+  </category>
+  <category>
+   <name>pSD.n</name>
+   <description>Min. pSD enclosure of p-type poly resistors = 0.18</description>
+   <categories>
+   </categories>
+  </category>
+ </categories>
+ <cells>
+  <cell>
+   <name>chip</name>
+   <variant/>
+   <layout-name/>
+   <references>
+   </references>
+  </cell>
+ </cells>
+ <items>
+ </items>
+</report-database>
