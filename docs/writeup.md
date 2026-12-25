@@ -86,7 +86,8 @@ C. Leaving out user mode, memory protection and caches keeps it small enough to 
 time, in order. Results are forwarded, so most dependent instructions run back to back.
 
 **Prediction without tables.** Backward branches are assumed taken, forward ones not. That
-fits loops and costs no storage. A wrong guess costs two cycles.
+fits loops and costs no storage. A wrong guess costs two cycles, and a correct guess of a
+taken branch costs one.
 
 **Fetching with the next address.** The memories answer one cycle after they get an
 address. Fetch therefore sends the *next* program counter, and loads and stores send their
@@ -345,7 +346,7 @@ Nine per side, in this order. "Supply" stands for `VDD`, `VSS` or `IOVDD`, `IOVS
 
 ### Look at the finished layout
 
-The layout files come with the release of version 1.
+The layout files are planned as part of a release of version 1, which is not published yet.
 
 ```sh
 xz -dk final9_filled.gds.xz
@@ -369,10 +370,11 @@ The core alone is in `core_only.gds.xz`. Its unpacked checksum must be
 1. **Change the source** in `rtl/` and run `make lint test`. For changes to the core, also run
    `make mutate`, `make lockstep N=1e7` and `make formal` (first `tools/setup.sh formal`).
 2. **Check area and timing early** with `make synth`. It has no wires yet, so it is optimistic.
-3. **Run `make chip-route`** for the first pass of the layout, up to routing.
-4. **Finish the layout and check it** as described in [asic/README.md](../asic/README.md):
-   added buffers, trimmed power straps, metal fill, then every check.
-   `asic/check_signoff.py` gives the verdict.
+3. **Check the chip's source** with `make chip-rtl`. It adds the pads and the real memory macros.
+4. **Run `make chip-route`** for the first pass of the layout, up to routing.
+5. **Finish the layout and check it** with the numbered steps in
+   [asic/README.md](../asic/README.md#from-source-to-a-checked-chip): added buffers, trimmed
+   power straps, metal fill, then every check. `asic/check_signoff.py` gives the verdict.
 
 There is no single command for the finished chip. The buffers in `asic/chip/eco_routed.yaml` and
 `eco_routed2.yaml` are for this exact netlist. After a change to the design, the timing
