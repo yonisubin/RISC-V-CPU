@@ -100,7 +100,11 @@ def main(
             if why := unfinished(step):
                 problems += why
                 continue
-        before, after = load(step / "state_in.json"), load(step / "state_out.json")
+        try:
+            before, after = load(step / "state_in.json"), load(step / "state_out.json")
+        except (OSError, ValueError) as error:
+            problems.append(f"{step} did not finish: {error}")
+            continue
         for view, value in layout.items():
             if sha256(before[view]) != value:
                 problems.append(f"{step}: other {view}")
